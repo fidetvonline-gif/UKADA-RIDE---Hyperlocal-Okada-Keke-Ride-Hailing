@@ -5,7 +5,7 @@ pages_build_output_dir = "dist"
 [[d1_databases]]
 binding = "DB"
 database_name = "ukada"
-database_id = "REPLACE_WITH_D1_DATABASE_ID"
+database_id = "43690c85-c8a2-4a44-a1aa-b80b6c7160df"
 migrations_dir = "migrations"
 
 [vars]
