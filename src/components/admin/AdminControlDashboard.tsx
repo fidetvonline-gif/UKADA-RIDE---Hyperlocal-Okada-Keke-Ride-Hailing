@@ -182,7 +182,7 @@ export const AdminControlDashboard: React.FC = () => {
             <span className="flex items-center gap-1.5 px-2 py-0.5 rounded bg-surface/80 border border-subtle text-sm font-mono tabular-nums">
               <span className={`w-1.5 h-1.5 rounded-full ${isSupabaseConfigured ? 'bg-present' : 'bg-brand'}`} />
               <span className="text-ink">
-                {isSupabaseConfigured ? 'Backend connected' : 'Demo data'}
+                {isSupabaseConfigured ? 'Backend connected' : 'Backend not connected'}
               </span>
             </span>
             <span className="flex items-center gap-1.5">
@@ -202,7 +202,7 @@ export const AdminControlDashboard: React.FC = () => {
         </div>
       </header>
 
-      {!isSupabaseConfigured && <div className="bg-late-bg text-late-text px-4 py-2 text-sm text-center" role="status">Demo data — figures below are sample records, not live operations.</div>}
+      {!isSupabaseConfigured && <div className="bg-late-bg text-late-text px-4 py-2 text-sm text-center" role="status">Backend not connected yet — figures will appear once Cloudflare D1 is live.</div>}
       {/* Toast Notification Banner */}
       {toastMessage && (
         <div className="bg-present text-brand-text font-bold px-4 py-2.5 text-sm text-center flex items-center justify-center gap-2 shadow-none animate-in fade-in">

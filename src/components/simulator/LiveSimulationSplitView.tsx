@@ -33,7 +33,7 @@ export const LiveSimulationSplitView: React.FC = () => {
           <div className="flex items-center gap-4">
             <UkadaLogo size="sm"  />
             <span className="hidden sm:inline-block text-sm font-mono tabular-nums px-2 py-0.5 rounded bg-late-bg text-late-text border border-late">
-              Demo data
+              Live system — actions use your signed-in account
             </span>
           </div>
 

@@ -8,6 +8,7 @@ import { LiveSimulationSplitView } from './components/simulator/LiveSimulationSp
 import { DriverJobDetails } from './components/driver/DriverJobDetails';
 import { InAppCallModal } from './components/calling/InAppCallModal';
 import { UkadaLogo } from './components/common/UkadaLogo';
+import { AuthModal } from './components/common/AuthModal';
 import {
   Navigation,
   Smartphone,
@@ -29,7 +30,7 @@ const NAV_LINKS = [
 ] as const;
 
 const MainShell: React.FC = () => {
-  const { activeView, setActiveView } = useUkada();
+  const { activeView, setActiveView, user, setAuthOpen, error } = useUkada();
 
   const handleNavClick = (view: typeof NAV_LINKS[number]['id']) => {
     if (activeView === view) return;
@@ -67,6 +68,10 @@ const MainShell: React.FC = () => {
 
           {/* Actions */}
           <div className="flex items-center gap-3 shrink-0">
+            <button onClick={() => setAuthOpen(true)} className="px-3 py-1.5 text-sm font-semibold text-ink border border-subtle rounded-md bg-surface flex items-center gap-2">
+              {user?.avatar ? <img src={user.avatar} alt="" className="w-6 h-6 rounded-full object-cover" /> : null}
+              {user ? user.name.split(' ')[0] : 'Sign in'}
+            </button>
             {activeView === 'home' ? (
               <button
                 onClick={() => handleNavClick('passenger')}
@@ -116,6 +121,8 @@ const MainShell: React.FC = () => {
 
       {/* Global In-App Voice Calling Overlay & Floating PiP Bar */}
       <InAppCallModal />
+      <AuthModal />
+      {error && <div className="fixed bottom-20 md:bottom-4 left-1/2 -translate-x-1/2 z-[70] bg-absent-bg text-absent-text text-sm px-4 py-2 rounded-md border border-subtle" role="alert">{error}</div>}
 
       {/* Quiet Footer (Hidden on mobile to make space for bottom nav) */}
       <footer className="hidden md:block bg-canvas border-t border-subtle py-6 px-6 text-sm text-secondary">

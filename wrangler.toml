@@ -1,0 +1,13 @@
+name = "ukada"
+compatibility_date = "2026-12-29"
+pages_build_output_dir = "dist"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ukada"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
+
+[vars]
+APP_URL = "https://ukada.fidetv.online"
+SUPER_ADMIN_EMAIL = "fidetvonline@gmail.com"
