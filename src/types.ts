@@ -49,6 +49,9 @@ export interface Driver {
   lastLocationUpdate: string; // ISO string
   approvalDate: string;
   approvedBy: string;
+  gender?: string; safetyScore?: number | null; safetySamples?: number;
+  helmetConfirmedAt?: string; licenceExpiry?: string; insuranceExpiry?: string; vehiclePapersExpiry?: string;
+  documentStates?: Record<string,string>;
 }
 
 export interface TripBooking {
@@ -81,6 +84,12 @@ export interface TripBooking {
   passengerRating?: number;
   passengerFeedback?: string;
   paymentStatus: 'pending' | 'paid_cash';
+  tripType?: 'ride' | 'parcel'; fareMode?: 'fixed' | 'propose'; proposedFare?: number;
+  ridePin?: string; pinAttempts?: number; shareToken?: string; scheduledAt?: string;
+  stops?: { name: string; lat: number; lng: number }[];
+  femaleDriverPreferred?: boolean; luggage?: boolean; extraPassengers?: number; surcharge?: number;
+  recipientName?: string; recipientPhone?: string; parcelSize?: string; parcelDescription?: string;
+  recipientPin?: string; parcelPhoto?: string; deliveredAt?: string; bookingChannel?: string;
 }
 
 export interface FareRule {

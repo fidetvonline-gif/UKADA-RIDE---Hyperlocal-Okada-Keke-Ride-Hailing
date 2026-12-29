@@ -9,6 +9,8 @@ import { DriverJobDetails } from './components/driver/DriverJobDetails';
 import { InAppCallModal } from './components/calling/InAppCallModal';
 import { UkadaLogo } from './components/common/UkadaLogo';
 import { AuthModal } from './components/common/AuthModal';
+import { FeaturePanel } from './components/common/FeaturePanel';
+import { useEffect } from 'react';
 import {
   Navigation,
   Smartphone,
@@ -31,6 +33,15 @@ const NAV_LINKS = [
 
 const MainShell: React.FC = () => {
   const { activeView, setActiveView, user, setAuthOpen, error } = useUkada();
+  const [sharedTrip, setSharedTrip] = useState<any>(null);
+  const [shareError, setShareError] = useState('');
+  useEffect(() => {
+    const token = new URLSearchParams(window.location.search).get('share');
+    if (!token) return;
+    fetch(`/api/share/${encodeURIComponent(token)}`).then(r => r.json()).then(d => {
+      if (d.trip) setSharedTrip(d.trip); else setShareError(d.error || 'Trip link not valid.');
+    }).catch(() => setShareError('Could not load this trip link.'));
+  }, []);
 
   const handleNavClick = (view: typeof NAV_LINKS[number]['id']) => {
     if (activeView === view) return;
@@ -94,10 +105,25 @@ const MainShell: React.FC = () => {
 
       {/* Dynamic Viewport Content */}
       <div className="flex-1">
+        {(sharedTrip || shareError) && (
+          <section className="max-w-3xl mx-auto px-4 py-6" aria-label="Shared trip">
+            <div className="bg-surface border border-subtle rounded-md p-5 flex flex-col gap-2">
+              <h2 className="text-xl font-bold text-ink">UKADA live trip</h2>
+              {shareError && <p className="text-absent-text" role="alert">{shareError}</p>}
+              {sharedTrip && <>
+                <p className="text-ink">Status: <strong>{sharedTrip.status.replace('_', ' ')}</strong>{sharedTrip.etaMins ? ` · driver about ${sharedTrip.etaMins} min from pickup` : ''}</p>
+                <p className="text-ink">{sharedTrip.pickupName} → {sharedTrip.destinationName}</p>
+                {sharedTrip.driver
+                  ? <p className="text-lg text-ink">{sharedTrip.driver.fullName} · plate <strong className="text-3xl tabular-nums">{sharedTrip.driver.vehicleReg}</strong> · {sharedTrip.driver.vehicleModel} {sharedTrip.driver.vehicleColor}</p>
+                  : <p className="text-secondary">Driver not assigned yet.</p>}
+              </>}
+            </div>
+          </section>
+        )}
         {activeView === 'home' && <PremiumHomePage />}
-        {activeView === 'passenger' && <PassengerExperience />}
-        {activeView === 'driver' && <DriverExperience />}
-        {activeView === 'admin' && <AdminControlDashboard />}
+        {activeView === 'passenger' && <><PassengerExperience /><FeaturePanel mode="passenger" /></>}
+        {activeView === 'driver' && <><DriverExperience /><FeaturePanel mode="driver" /></>}
+        {activeView === 'admin' && <><AdminControlDashboard /><FeaturePanel mode="admin" /></>}
         {activeView === 'simulator' && <LiveSimulationSplitView />}
         {activeView === 'driver-job' && <DriverJobDetails />}
       </div>

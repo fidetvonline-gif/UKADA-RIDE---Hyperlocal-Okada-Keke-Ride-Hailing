@@ -15,7 +15,9 @@ Super Admin setup: set `SUPER_ADMIN_SETUP_TOKEN` secret, open the app, Sign in â
 use fidetvonline@gmail.com, then remove the token secret.
 
 ## Cloudflare setup
-1. Create D1 database `ukada`; apply `migrations/0001_init.sql`.
+1. Create D1 database `ukada`; apply `migrations/0001_init.sql`, then `migrations/0002_features.sql`.
+   (API also self-applies 0002 DDL if missing, so deploy order cannot break the site.)
+   Optional var `WHATSAPP_BOOKING_NUMBER` for WhatsApp booking deep link (no unofficial API).
 2. Create Pages project `ukada` from this GitHub repo, branch `main`,
    build `npm run build`, output `dist`.
 3. Bind D1 as `DB`; set secrets `SESSION_SECRET`, `SUPER_ADMIN_SETUP_TOKEN`;
@@ -25,3 +27,11 @@ use fidetvonline@gmail.com, then remove the token secret.
 
 ## Develop
 `npm install`, `npm run dev`, `npm test`, `npm run lint`, `npm run build`.
+
+## Features
+Fixed upfront fare or propose-your-fare bargaining (driver accept/counter, passenger chooses),
+ride PIN start, share-trip live link + WhatsApp share, trusted contacts + auto-share night,
+saved places, recent destinations, scheduled rides, multi-stop, parcel/send with recipient PIN
+and proof photo, driver safety score (GPS speed, possible/review), helmet checklist, document
+expiry, payout requests, no-driver callback queue, admin phone/WhatsApp booking,
+female-driver preference, luggage/extra-passenger surcharges. All actions audit-logged.

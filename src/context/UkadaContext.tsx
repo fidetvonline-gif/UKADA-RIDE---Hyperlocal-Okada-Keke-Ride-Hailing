@@ -3,7 +3,7 @@ import { Driver, TripBooking, FareRule, ServiceZone, ComplaintTicket, AuditLog, 
 import { INITIAL_LANDMARKS, INITIAL_FARE_RULES, INITIAL_SERVICE_ZONES, INITIAL_DRIVERS, INITIAL_TRIPS } from '../data/mockData';
 import { api, compressImage } from '../lib/api';
 
-export interface AuthUser { id: string; name: string; email: string; phone: string; role: 'passenger'|'driver'|'admin'|'super_admin'; avatar?: string; mustChangePassword?: boolean }
+export interface AuthUser { id: string; name: string; email: string; phone: string; role: 'passenger'|'driver'|'admin'|'super_admin'; avatar?: string; mustChangePassword?: boolean; autoShareNight?: boolean }
 type View = 'home'|'passenger'|'driver'|'admin'|'simulator'|'driver-job';
 interface Ctx {
   isSupabaseConfigured: boolean; backendConnected: boolean; user: AuthUser|null; authOpen: boolean; setAuthOpen:(v:boolean)=>void;
@@ -16,11 +16,14 @@ interface Ctx {
   drivers:Driver[]; fareRules:FareRule[]; serviceZones:ServiceZone[]; complaints:ComplaintTicket[]; auditLogs:AuditLog[];
   landmarks:LocationLandmark[]; driverApplications:DriverApplication[]; wallet:any[]; users:any[]; insights:any;
   demoTrips:TripBooking[]; demoDrivers:Driver[]; error:string; refresh:()=>Promise<void>;
+  savedPlaces:any[]; trustedContacts:any[]; recentDestinations:any[]; fareOffers:any[];
+  payoutRequests:any[]; callbackRequests:any[]; safetyEvents:any[]; walletBalance:number; whatsappBookingNumber:string;
+  apiAct:(path:string,body?:any)=>Promise<any>; bookWithOptions:(data:any)=>Promise<any>;
   requestRide:(p:string,d:string,v:VehicleType,cp?:string,cd?:string)=>TripBooking;
   cancelTrip:(id:string,r:string)=>void; rateTrip:(id:string,r:number,f:string)=>void;
   submitComplaint:(c:ComplaintTicket['category'],m:string,t?:string,r?:'passenger'|'driver')=>void;
   acceptRide:(id:string)=>void; rejectRide:(id:string)=>void; markArrivedAtPickup:(id:string)=>void;
-  startTrip:(id:string)=>void; completeTrip:(id:string,f?:number)=>void; toggleDriverOnline:(id:string)=>void;
+  startTrip:(id:string,pin?:string)=>void; completeTrip:(id:string,f?:number)=>void; toggleDriverOnline:(id:string)=>void;
   updateDriverGps:(id:string,lat:number,lng:number)=>void;
   assignManualDispatch:(t:string,d:string,f:number,a:string)=>void;
   registerDriver:(d:Omit<Driver,'id'|'rating'|'totalTrips'|'approvalDate'>)=>Driver;
@@ -53,6 +56,11 @@ export const UkadaProvider: React.FC<{children:ReactNode}> = ({children}) => {
   const [auditLogs,setAuditLogs]=useState<AuditLog[]>([]);
   const [driverApplications,setDriverApplications]=useState<DriverApplication[]>([]);
   const [wallet,setWallet]=useState<any[]>([]); const [users,setUsers]=useState<any[]>([]); const [insights,setInsights]=useState<any>(null);
+  const [savedPlaces,setSavedPlaces]=useState<any[]>([]); const [trustedContacts,setTrustedContacts]=useState<any[]>([]);
+  const [recentDestinations,setRecentDestinations]=useState<any[]>([]); const [fareOffers,setFareOffers]=useState<any[]>([]);
+  const [payoutRequests,setPayoutRequests]=useState<any[]>([]); const [callbackRequests,setCallbackRequests]=useState<any[]>([]);
+  const [safetyEvents,setSafetyEvents]=useState<any[]>([]); const [walletBalance,setWalletBalance]=useState(0);
+  const [whatsappBookingNumber,setWhatsappBookingNumber]=useState('');
   const [activeCall,setActiveCall]=useState<InAppVoiceCall|null>(null);
   const callTimer=useRef<any>(null);
 
@@ -64,6 +72,11 @@ export const UkadaProvider: React.FC<{children:ReactNode}> = ({children}) => {
     if(b.landmarks?.length) setLandmarks(b.landmarks); if(b.complaints) setComplaints(b.complaints);
     if(b.auditLogs) setAuditLogs(b.auditLogs); if(b.driverApplications) setDriverApplications(b.driverApplications);
     if(b.wallet) setWallet(b.wallet); if(b.users) setUsers(b.users);
+    if(b.savedPlaces) setSavedPlaces(b.savedPlaces); if(b.trustedContacts) setTrustedContacts(b.trustedContacts);
+    if(b.recentDestinations) setRecentDestinations(b.recentDestinations); if(b.fareOffers) setFareOffers(b.fareOffers);
+    if(b.payoutRequests) setPayoutRequests(b.payoutRequests); if(b.callbackRequests) setCallbackRequests(b.callbackRequests);
+    if(b.safetyEvents) setSafetyEvents(b.safetyEvents); if(b.walletBalance!==undefined) setWalletBalance(b.walletBalance);
+    if(b.whatsappBookingNumber!==undefined) setWhatsappBookingNumber(b.whatsappBookingNumber);
   },[]);
   const refresh=useCallback(async()=>{ try{ apply(await api('/bootstrap')); setError(''); }catch(e:any){ setBackendConnected(false); setError(e.message); } },[apply]);
   useEffect(()=>{ refresh(); const t=setInterval(refresh,8000); return ()=>clearInterval(t); },[refresh]);
@@ -80,7 +93,7 @@ export const UkadaProvider: React.FC<{children:ReactNode}> = ({children}) => {
 
   const currentDriver=drivers.find(d=>d.id===activeDriverId) || drivers.find((d:any)=>d.userId===user?.id);
   const activeTrip=trips.find(t=>t.passengerId===user?.id && !['completed','cancelled'].includes(t.status)) || trips.find(t=>!['completed','cancelled'].includes(t.status));
-  const incomingTripForDriver=trips.find(t=>['requested','searching','manual_dispatch'].includes(t.status) && (!currentDriver || t.vehicleType===currentDriver.vehicleType));
+  const incomingTripForDriver=trips.find(t=>['searching','manual_dispatch'].includes(t.status) && t.fareMode!=='propose' && (!t.scheduledAt || new Date(t.scheduledAt)<=new Date()) && (!currentDriver || t.vehicleType===currentDriver.vehicleType) && (!t.femaleDriverPreferred || (currentDriver as any)?.gender==='female'));
 
   const requestRide=(pickupId:string,destinationId:string,vehicleType:VehicleType,customPickupName?:string,customDestName?:string):TripBooking=>{
     const p=landmarks.find(l=>l.id===pickupId)||landmarks[0]; const d=landmarks.find(l=>l.id===destinationId)||landmarks[1];
@@ -109,12 +122,16 @@ export const UkadaProvider: React.FC<{children:ReactNode}> = ({children}) => {
     activeView,setActiveView,passengerProfile,setPassengerProfile,activeDriverId,setActiveDriverId,currentDriver,
     trips,activeTrip,incomingTripForDriver,drivers,fareRules,serviceZones,complaints,auditLogs,landmarks,driverApplications,wallet,users,insights,
     demoTrips:INITIAL_TRIPS,demoDrivers:INITIAL_DRIVERS,error,refresh,requestRide,
+    savedPlaces,trustedContacts,recentDestinations,fareOffers,payoutRequests,callbackRequests,safetyEvents,walletBalance,whatsappBookingNumber,
+    apiAct:(path,body)=>act(()=>api(path,body)), bookWithOptions:(data)=>act(()=>api('/trips',data)),
     cancelTrip:(id,r)=>tripAct(id,'cancel',{reason:r}), rateTrip:(id,r,f)=>tripAct(id,'rate',{rating:r,feedback:f}),
     submitComplaint:(category,message,tripId)=>act(()=>api('/complaints',{category,message,tripId})),
     acceptRide:id=>tripAct(id,'accept'), rejectRide:id=>tripAct(id,'decline'), markArrivedAtPickup:id=>tripAct(id,'arrived'),
-    startTrip:id=>tripAct(id,'start'), completeTrip:(id,f)=>tripAct(id,'complete',{finalFare:f}),
+    startTrip:(id,pin)=>tripAct(id,'start',{pin}), completeTrip:(id,f)=>tripAct(id,'complete',{finalFare:f}),
     toggleDriverOnline:(id)=>{ const d=drivers.find(x=>x.id===id); const go=d?.availability!=='online';
-      const send=(lat?:number,lng?:number)=>act(()=>api('/driver/availability',{driverId:id,availability:go?'online':'offline',lat,lng}));
+      const helmetConfirmed=go ? window.confirm('Helmet checklist: rider helmet on, passenger helmet ready, straps checked?') : false;
+      if(go && !helmetConfirmed) return;
+      const send=(lat?:number,lng?:number)=>act(()=>api('/driver/availability',{driverId:id,availability:go?'online':'offline',lat,lng,helmetConfirmed}));
       if(go&&navigator.geolocation) navigator.geolocation.getCurrentPosition(p=>send(p.coords.latitude,p.coords.longitude),()=>send(),{timeout:4000}); else send(); },
     updateDriverGps:(id,lat,lng)=>{ setDrivers(ds=>ds.map(d=>d.id===id?{...d,currentLat:lat,currentLng:lng}:d)); api('/driver/location',{lat,lng}).catch(()=>{}); },
     assignManualDispatch:(t,d,f)=>tripAct(t,'assign',{driverId:d,agreedFare:f}),
