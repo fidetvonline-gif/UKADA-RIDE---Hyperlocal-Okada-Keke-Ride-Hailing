@@ -308,49 +308,44 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           </text>
 
           {/* Active Trip Route Polyline */}
-          {activeTrip && (
-            <>
-              {/* Pickup to Destination Polyline */}
-              {(() => {
-                const p = projectToMap(activeTrip.pickupLat, activeTrip.pickupLng);
-                const d = projectToMap(activeTrip.destinationLat, activeTrip.destinationLng);
-                return (
-                  <g>
-                    {/* Glowing underlay */}
-                    <line
-                      x1={p.x}
-                      y1={p.y}
-                      x2={d.x}
-                      y2={d.y}
-                      stroke={activeTrip.vehicleType === 'okada' ? '#f59e0b' : '#10b981'}
-                      strokeWidth="8"
-                      strokeOpacity="0.3"
-                      strokeLinecap="round"
-                    />
-                    {/* Active Route Line */}
-                    <line
-                      x1={p.x}
-                      y1={p.y}
-                      x2={d.x}
-                      y2={d.y}
-                      stroke={activeTrip.vehicleType === 'okada' ? '#fbbf24' : '#34d399'}
-                      strokeWidth="4"
-                      strokeDasharray="6 4"
-                      strokeLinecap="round"
-                    />
-                  </g>
-                );
-              })()}
-            </>
-          )}
+          {activeTrip && (() => {
+            const p = projectToMap(activeTrip.pickupLat, activeTrip.pickupLng);
+            const d = projectToMap(activeTrip.destinationLat, activeTrip.destinationLng);
+            return (
+              <g key={`active-route-${activeTrip.id}`}>
+                {/* Glowing underlay */}
+                <line
+                  x1={p.x}
+                  y1={p.y}
+                  x2={d.x}
+                  y2={d.y}
+                  stroke={activeTrip.vehicleType === 'okada' ? '#f59e0b' : '#10b981'}
+                  strokeWidth="8"
+                  strokeOpacity="0.3"
+                  strokeLinecap="round"
+                />
+                {/* Active Route Line */}
+                <line
+                  x1={p.x}
+                  y1={p.y}
+                  x2={d.x}
+                  y2={d.y}
+                  stroke={activeTrip.vehicleType === 'okada' ? '#fbbf24' : '#34d399'}
+                  strokeWidth="4"
+                  strokeDasharray="6 4"
+                  strokeLinecap="round"
+                />
+              </g>
+            );
+          })()}
 
           {/* Landmarks / POI Markers */}
-          {landmarks.map((landmark) => {
+          {landmarks.map((landmark, idx) => {
             const pos = projectToMap(landmark.lat, landmark.lng);
             const isSelected = selectedLandmark?.id === landmark.id;
             return (
               <g
-                key={landmark.id}
+                key={`landmark-${landmark.id || idx}`}
                 className="cursor-pointer transition-transform hover:scale-125"
                 onClick={() => onSelectLandmark && onSelectLandmark(landmark)}
               >
@@ -378,40 +373,33 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           })}
 
           {/* Active Trip Pickup & Destination Markers */}
-          {activeTrip && (
-            <>
-              {/* Pickup Pin */}
-              {(() => {
-                const pos = projectToMap(activeTrip.pickupLat, activeTrip.pickupLng);
-                return (
-                  <g transform={`translate(${pos.x}, ${pos.y})`}>
-                    <circle r="14" fill="#10b981" fillOpacity="0.2" className="animate-ping" />
-                    <circle r="9" fill="#10b981" stroke="#ffffff" strokeWidth="2" />
-                    <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="bold">
-                      P
-                    </text>
-                  </g>
-                );
-              })()}
-
-              {/* Destination Pin */}
-              {(() => {
-                const pos = projectToMap(activeTrip.destinationLat, activeTrip.destinationLng);
-                return (
-                  <g transform={`translate(${pos.x}, ${pos.y})`}>
-                    <circle r="9" fill="#ef4444" stroke="#ffffff" strokeWidth="2" />
-                    <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="bold">
-                      D
-                    </text>
-                  </g>
-                );
-              })()}
-            </>
-          )}
+          {activeTrip && (() => {
+            const pPos = projectToMap(activeTrip.pickupLat, activeTrip.pickupLng);
+            const dPos = projectToMap(activeTrip.destinationLat, activeTrip.destinationLng);
+            return (
+              <g key={`trip-markers-${activeTrip.id}`}>
+                {/* Pickup Pin */}
+                <g transform={`translate(${pPos.x}, ${pPos.y})`}>
+                  <circle r="14" fill="#10b981" fillOpacity="0.2" className="animate-ping" />
+                  <circle r="9" fill="#10b981" stroke="#ffffff" strokeWidth="2" />
+                  <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="bold">
+                    P
+                  </text>
+                </g>
+                {/* Destination Pin */}
+                <g transform={`translate(${dPos.x}, ${dPos.y})`}>
+                  <circle r="9" fill="#ef4444" stroke="#ffffff" strokeWidth="2" />
+                  <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="bold">
+                    D
+                  </text>
+                </g>
+              </g>
+            );
+          })()}
 
           {/* Fleet Drivers (Okada & Keke) */}
           {showFleet &&
-            drivers.map((drv) => {
+            drivers.map((drv, idx) => {
               // Hide driver if they are currently rendered as active moving vehicle to avoid duplicate
               if (activeTrip && activeTrip.driverId === drv.id && currentVehiclePos) return null;
 
@@ -420,7 +408,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               const isOnline = drv.availability === 'online';
 
               return (
-                <g key={drv.id} transform={`translate(${pos.x}, ${pos.y})`}>
+                <g key={`fleet-driver-${drv.id || idx}`} transform={`translate(${pos.x}, ${pos.y})`}>
                   {/* Status aura */}
                   {isOnline && !isPhoneOnly && (
                     <circle r="10" fill="#22c55e" fillOpacity="0.2" className="animate-pulse" />
@@ -470,7 +458,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
           {/* Active Moving Vehicle Marker */}
           {currentVehiclePos && (
-            <g transform={`translate(${currentVehiclePos.x}, ${currentVehiclePos.y})`}>
+            <g key={`active-vehicle-${activeTrip?.id || 'moving'}`} transform={`translate(${currentVehiclePos.x}, ${currentVehiclePos.y})`}>
               <circle r="18" fill="#f59e0b" fillOpacity="0.25" className="animate-ping" />
               <circle r="12" fill="#fbbf24" stroke="#ffffff" strokeWidth="2.5" className="shadow-lg" />
               <text y="4" textAnchor="middle" fill="#090d16" fontSize="8" fontWeight="bold">
