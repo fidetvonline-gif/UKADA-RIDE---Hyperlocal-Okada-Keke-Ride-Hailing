@@ -421,21 +421,21 @@ export const PassengerExperience: React.FC = () => {
     : '4829';
 
   return (
-    <div className="flex flex-col min-h-screen bg-slate-950 text-slate-100">
+    <div className="flex flex-col min-h-screen bg-canvas text-ink">
       {/* Toast Notification */}
       {showShareToast && (
-        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-slate-950 font-bold text-xs px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 animate-bounce">
+        <div className="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-present text-brand-text font-bold text-sm px-4 py-2.5 rounded-md shadow-none flex items-center gap-2 animate-bounce">
           <CheckCircle2 className="w-4 h-4" />
           <span>{showShareToast}</span>
         </div>
       )}
 
       {/* TOP HEADER & PASSENGER MOBILITY BAR */}
-      <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-slate-900/95 backdrop-blur-md border-b border-slate-800">
+      <header className="sticky top-0 z-30 flex items-center justify-between px-4 py-2.5 bg-surface/95 backdrop-blur-md border-b border-subtle">
         <div className="flex items-center gap-3">
           <UkadaLogo size="sm" subtitle="PASSENGER TRANSIT" />
-          <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-[10px] font-semibold text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-present-bg border border-present text-sm font-semibold text-present-text">
+            <span className="w-1.5 h-1.5 rounded-full bg-present " />
             Ukana &amp; Ikot Ekpene Corridor
           </span>
         </div>
@@ -445,27 +445,27 @@ export const PassengerExperience: React.FC = () => {
           {/* UKADA In-App Wallet Balance */}
           <button
             onClick={() => setShowWalletModal(true)}
-            className="flex items-center gap-1.5 px-2.5 py-1 text-xs font-semibold text-amber-300 bg-amber-950/40 border border-amber-800/80 rounded-lg hover:bg-amber-900/50 transition-colors shadow-sm"
-            title="UKADA Passenger Cashless Wallet"
+            className="flex items-center gap-1.5 px-2.5 py-1 text-sm font-semibold text-late-text bg-late-bg border border-late rounded-md hover:bg-late-bg transition-colors shadow-sm"
+            aria-label="UKADA Passenger Cashless Wallet" title="UKADA Passenger Cashless Wallet"
           >
-            <Wallet className="w-3.5 h-3.5 text-amber-400" />
+            <Wallet className="w-4 h-4 text-late-text" />
             <span className="font-mono tabular-nums font-bold">₦{walletBalance.toLocaleString()}</span>
           </button>
 
           {/* SOS Emergency Hotline Trigger */}
           <button
             onClick={() => setShowSosModal(true)}
-            className="flex items-center gap-1 px-2.5 py-1 text-xs font-bold text-rose-300 bg-rose-950/60 border border-rose-800/80 rounded-lg hover:bg-rose-900/70 transition-colors shadow-sm"
-            title="Emergency Police & Control Room SOS Desk"
+            className="flex items-center gap-1 px-2.5 py-1 text-sm font-bold text-absent-text bg-absent-bg border border-absent rounded-md hover:bg-absent-bg transition-colors shadow-sm"
+            aria-label="Emergency Police & Control Room SOS Desk" title="Emergency Police & Control Room SOS Desk"
           >
-            <Shield className="w-3.5 h-3.5 text-rose-400" />
+            <Shield className="w-4 h-4 text-absent-text" />
             <span>SOS</span>
           </button>
 
           {/* Profile Avatar */}
           <button
             onClick={() => setActiveTab('wallet')}
-            className="w-8 h-8 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-bold text-amber-400 hover:border-amber-500 transition-colors"
+            className="w-8 h-8 rounded-full bg-surface border border-subtle flex items-center justify-center text-sm font-bold text-late-text hover:border-late transition-colors"
             title={passengerProfile.name}
           >
             {passengerProfile.name.slice(0, 2).toUpperCase()}
@@ -476,69 +476,69 @@ export const PassengerExperience: React.FC = () => {
       {/* MAIN CONTAINER */}
       <main className="flex-1 max-w-5xl w-full mx-auto p-3 sm:p-5 flex flex-col gap-4">
         {/* PASSENGER NAVIGATION TABS */}
-        <div className="flex items-center gap-1 p-1 bg-slate-900/90 rounded-2xl border border-slate-800 shadow-md">
+        <div className="flex items-center gap-1 p-1 bg-surface/90 rounded-md border border-subtle shadow-none">
           <button
             onClick={() => setActiveTab('book')}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'book'
-                ? 'bg-amber-500 text-slate-950 shadow-md scale-[1.01]'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-brand text-brand-text shadow-none scale-[1.01]'
+                : 'text-secondary hover:text-ink'
             }`}
           >
-            <Navigation className="w-3.5 h-3.5" />
+            <Navigation className="w-4 h-4" />
             <span>{activeTrip ? 'Active Ride' : 'Book a Ride'}</span>
             {activeTrip && (
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-ping ml-0.5" />
+              <span className="w-2 h-2 rounded-full bg-present  ml-0.5" />
             )}
           </button>
 
           <button
             onClick={() => setActiveTab('history')}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'history'
-                ? 'bg-amber-500 text-slate-950 shadow-md scale-[1.01]'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-brand text-brand-text shadow-none scale-[1.01]'
+                : 'text-secondary hover:text-ink'
             }`}
           >
-            <History className="w-3.5 h-3.5" />
+            <History className="w-4 h-4" />
             <span>My Trips ({passengerTrips.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('safety')}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'safety'
-                ? 'bg-amber-500 text-slate-950 shadow-md scale-[1.01]'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-brand text-brand-text shadow-none scale-[1.01]'
+                : 'text-secondary hover:text-ink'
             }`}
           >
-            <ShieldCheck className="w-3.5 h-3.5" />
+            <ShieldCheck className="w-4 h-4" />
             <span className="hidden sm:inline">Safety &amp; Rules</span>
             <span className="sm:hidden">Safety</span>
           </button>
 
           <button
             onClick={() => setActiveTab('wallet')}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'wallet'
-                ? 'bg-amber-500 text-slate-950 shadow-md scale-[1.01]'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-brand text-brand-text shadow-none scale-[1.01]'
+                : 'text-secondary hover:text-ink'
             }`}
           >
-            <Wallet className="w-3.5 h-3.5" />
+            <Wallet className="w-4 h-4" />
             <span className="hidden sm:inline">Wallet &amp; Profile</span>
             <span className="sm:hidden">Wallet</span>
           </button>
 
           <button
             onClick={() => setActiveTab('support')}
-            className={`flex-1 py-2 text-xs font-bold rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+            className={`flex-1 py-2 text-sm font-bold rounded-md transition-all flex items-center justify-center gap-1.5 ${
               activeTab === 'support'
-                ? 'bg-amber-500 text-slate-950 shadow-md scale-[1.01]'
-                : 'text-slate-400 hover:text-slate-200'
+                ? 'bg-brand text-brand-text shadow-none scale-[1.01]'
+                : 'text-secondary hover:text-ink'
             }`}
           >
-            <HelpCircle className="w-3.5 h-3.5" />
+            <HelpCircle className="w-4 h-4" />
             <span className="hidden sm:inline">Help &amp; Complaints</span>
             <span className="sm:hidden">Support</span>
           </button>
@@ -549,27 +549,27 @@ export const PassengerExperience: React.FC = () => {
           <div className="flex flex-col gap-4">
             {/* LIVE TRIP IN PROGRESS / ASSIGNED CARD */}
             {activeTrip && (
-              <div className="bg-slate-900 border border-amber-500/30 rounded-2xl p-4 sm:p-5 shadow-2xl flex flex-col gap-4 relative overflow-hidden">
-                <div className="absolute top-0 right-0 left-0 h-1 bg-gradient-to-r from-amber-500 via-emerald-400 to-amber-500 animate-pulse" />
+              <div className="bg-canvas border border-late rounded-md p-4 sm:p-5 shadow-none flex flex-col gap-4 relative overflow-hidden">
+                <div className="absolute top-0 right-0 left-0 h-1     " />
 
                 {/* Status Bar */}
-                <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+                <div className="flex items-center justify-between border-b border-subtle pb-3">
                   <div className="flex items-center gap-2.5">
                     {activeTrip.status === 'searching' && (
-                      <div className="w-3 h-3 rounded-full bg-amber-400 animate-ping" />
+                      <div className="w-4 h-4 rounded-md bg-brand " />
                     )}
                     {activeTrip.status === 'accepted' && (
-                      <div className="w-3 h-3 rounded-full bg-blue-400 animate-pulse" />
+                      <div className="w-4 h-4 rounded-md bg-brand " />
                     )}
                     {activeTrip.status === 'arrived' && (
-                      <div className="w-3 h-3 rounded-full bg-emerald-400" />
+                      <div className="w-4 h-4 rounded-md bg-present" />
                     )}
                     {activeTrip.status === 'in_progress' && (
-                      <div className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+                      <div className="w-4 h-4 rounded-md bg-present " />
                     )}
 
                     <div>
-                      <span className="text-xs font-extrabold uppercase tracking-wider text-amber-400 flex items-center gap-1.5">
+                      <span className="text-sm font-extrabold  tracking-wider text-late-text flex items-center gap-1.5">
                         {activeTrip.status === 'searching' && '1/4 Searching Nearby Riders...'}
                         {activeTrip.status === 'manual_dispatch' && 'Control Room Assisted Dispatch'}
                         {activeTrip.status === 'accepted' && '2/4 Driver En Route to You'}
@@ -577,7 +577,7 @@ export const PassengerExperience: React.FC = () => {
                         {activeTrip.status === 'in_progress' && '4/4 On Trip • En Route to Destination'}
                         {activeTrip.status === 'completed' && 'Trip Completed'}
                       </span>
-                      <p className="text-[11px] text-slate-400">
+                      <p className="text-sm text-secondary">
                         {activeTrip.status === 'searching' && 'Matching verified riders within 3 km in Ukana'}
                         {activeTrip.status === 'accepted' && 'Your rider is on the way. Check plate before boarding'}
                         {activeTrip.status === 'arrived' && 'Meet your rider outside. Show the 4-digit Safety PIN'}
@@ -587,26 +587,26 @@ export const PassengerExperience: React.FC = () => {
                   </div>
 
                   {/* Trip ID badge */}
-                  <span className="text-[11px] font-mono text-slate-400 bg-slate-950 px-2 py-1 rounded-md border border-slate-800 tabular-nums">
+                  <span className="text-sm font-mono tabular-nums text-secondary bg-canvas px-2 py-1 rounded-md border border-subtle tabular-nums">
                     {activeTrip.id}
                   </span>
                 </div>
 
                 {/* SEARCHING RADAR VIEW */}
                 {activeTrip.status === 'searching' && (
-                  <div className="flex flex-col sm:flex-row items-center gap-4 bg-slate-950/70 p-4 rounded-xl border border-slate-800/80">
+                  <div className="flex flex-col sm:flex-row items-center gap-4 bg-surface/70 p-4 rounded-md border border-subtle">
                     <div className="relative w-16 h-16 flex items-center justify-center shrink-0">
-                      <div className="absolute inset-0 rounded-full bg-amber-500/20 animate-ping" />
-                      <div className="w-12 h-12 rounded-full border-2 border-amber-400 border-t-transparent animate-spin flex items-center justify-center">
-                        <Search className="w-5 h-5 text-amber-400" />
+                      <div className="absolute inset-0 rounded-md bg-late-bg " />
+                      <div className="w-12 h-12 rounded-full border border-late border-t-transparent animate-spin flex items-center justify-center">
+                        <Search className="w-5 h-5 text-late-text" />
                       </div>
                     </div>
 
                     <div className="flex-1 text-center sm:text-left">
-                      <h4 className="text-sm font-bold text-white">
+                      <h4 className="text-sm font-bold text-ink">
                         Searching for nearest {activeTrip.vehicleType === 'okada' ? 'Okada Motorcycle' : 'Keke Tricycle'}
                       </h4>
-                      <p className="text-xs text-slate-400 mt-1">
+                      <p className="text-sm text-secondary mt-1">
                         Broadcasting to verified riders in Ukana &amp; Federal Poly corridor. If driver does not accept within 15s, our local control room will auto-assign via call.
                       </p>
                     </div>
@@ -615,15 +615,15 @@ export const PassengerExperience: React.FC = () => {
                     <div className="flex flex-wrap items-center gap-2">
                       <button
                         onClick={() => fastForwardTrip(activeTrip.id)}
-                        className="px-3.5 py-2 text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-xl transition-all shadow-md flex items-center gap-1.5"
+                        className="px-3.5 py-2 text-sm font-bold text-brand-text bg-brand hover:bg-brand rounded-md transition-all shadow-none flex items-center gap-1.5"
                       >
-                        <Zap className="w-3.5 h-3.5" />
+                        <Zap className="w-4 h-4" />
                         <span>Simulate Match</span>
                       </button>
 
                       <button
                         onClick={() => cancelTrip(activeTrip.id, 'Passenger cancelled during search')}
-                        className="px-3 py-2 text-xs font-semibold text-rose-300 bg-rose-950/50 border border-rose-800/70 rounded-xl hover:bg-rose-900"
+                        className="px-3 py-2 text-sm font-semibold text-absent-text bg-absent-bg border border-absent rounded-md hover:bg-absent-bg"
                       >
                         Cancel
                       </button>
@@ -634,44 +634,44 @@ export const PassengerExperience: React.FC = () => {
                 {/* ASSIGNED DRIVER CARD & BOARDING PIN (Stages: Accepted, Arrived, In Progress) */}
                 {activeTrip.assignedDriver && ['accepted', 'arrived', 'in_progress'].includes(activeTrip.status) && (
                   <div className="flex flex-col gap-3">
-                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-slate-950/80 p-4 rounded-xl border border-slate-800">
+                    <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-surface/80 p-4 rounded-md border border-subtle">
                       {/* Driver Info */}
                       <div className="flex items-center gap-3.5">
                         <div className="relative">
                           <img
                             src={resolveImageUrl(activeTrip.assignedDriver.photoUrl)}
                             alt={activeTrip.assignedDriver.fullName}
-                            className="w-16 h-16 rounded-2xl object-cover border-2 border-amber-500 shadow-md shrink-0"
+                            className="w-16 h-16 rounded-md object-cover border border-late shadow-none shrink-0"
                           />
-                          <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-emerald-500 border-2 border-slate-900 flex items-center justify-center">
-                            <Check className="w-3 h-3 text-slate-950 font-bold" />
+                          <div className="absolute -bottom-1 -right-1 w-5 h-5 rounded-md bg-present border border-subtle flex items-center justify-center">
+                            <Check className="w-4 h-4 text-brand-text font-bold" />
                           </div>
                         </div>
 
                         <div>
                           <div className="flex items-center gap-2">
-                            <h4 className="text-sm font-bold text-white">
+                            <h4 className="text-sm font-bold text-ink">
                               {activeTrip.assignedDriver.fullName}
                             </h4>
-                            <span className="px-1.5 py-0.5 text-[10px] font-mono bg-amber-500/20 text-amber-300 rounded border border-amber-500/30">
+                            <span className="px-1.5 py-0.5 text-sm font-mono tabular-nums bg-late-bg text-late-text rounded border border-late">
                               {activeTrip.assignedDriver.driverCode}
                             </span>
                           </div>
 
-                          <p className="text-xs text-slate-400 mt-0.5">
+                          <p className="text-sm text-secondary mt-0.5">
                             {activeTrip.assignedDriver.vehicleModel} &middot; {activeTrip.assignedDriver.vehicleColor}
                           </p>
 
-                          <div className="flex items-center gap-2 text-xs mt-1.5">
+                          <div className="flex items-center gap-2 text-sm mt-1.5">
                             {/* License Plate Badge */}
-                            <span className="font-mono bg-amber-400 text-slate-950 px-2 py-0.5 rounded font-extrabold text-xs shadow-sm">
+                            <span className="font-mono tabular-nums bg-brand text-brand-text px-2 py-0.5 rounded font-extrabold text-sm shadow-sm">
                               {activeTrip.assignedDriver.vehicleReg}
                             </span>
-                            <span className="flex items-center gap-0.5 text-amber-400 font-bold">
-                              <Star className="w-3.5 h-3.5 fill-current" />
+                            <span className="flex items-center gap-0.5 text-late-text font-bold">
+                              <Star className="w-4 h-4 fill-current" />
                               <span>{activeTrip.assignedDriver.rating}</span>
                             </span>
-                            <span className="text-slate-400 text-[11px]">
+                            <span className="text-secondary text-sm">
                               ({activeTrip.assignedDriver.totalTrips} rides)
                             </span>
                           </div>
@@ -679,15 +679,15 @@ export const PassengerExperience: React.FC = () => {
                       </div>
 
                       {/* Safety Boarding PIN */}
-                      <div className="bg-slate-900/90 border border-amber-500/40 rounded-xl p-3 flex flex-col items-center justify-center text-center sm:min-w-[140px]">
-                        <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
-                          <Shield className="w-3 h-3 text-amber-400" />
+                      <div className="bg-surface/90 border border-late rounded-md p-3 flex flex-col items-center justify-center text-center sm:min-w-[140px]">
+                        <span className="text-sm  font-bold text-secondary flex items-center gap-1">
+                          <Shield className="w-4 h-4 text-late-text" />
                           <span>Boarding PIN</span>
                         </span>
-                        <div className="font-mono text-xl font-extrabold text-amber-400 tracking-widest mt-0.5">
+                        <div className="font-mono tabular-nums text-xl font-extrabold text-late-text tracking-wide mt-0.5">
                           {boardingSafetyPin}
                         </div>
-                        <span className="text-[9px] text-slate-400 mt-0.5">Give PIN to driver</span>
+                        <span className="text-sm text-secondary mt-0.5">Give PIN to driver</span>
                       </div>
                     </div>
 
@@ -702,43 +702,43 @@ export const PassengerExperience: React.FC = () => {
                             callerRole: 'passenger',
                           })
                         }
-                        className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold text-slate-950 bg-emerald-400 hover:bg-emerald-300 rounded-xl transition-all shadow-md shadow-emerald-500/20"
-                        title="Direct in-app voice call (No phone credit / airtime needed)"
+                        className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 text-sm font-bold text-brand-text bg-present hover:bg-present rounded-md transition-all shadow-none "
+                        aria-label="Direct in-app voice call (No phone credit / airtime needed)" title="Direct in-app voice call (No phone credit / airtime needed)"
                       >
-                        <Phone className="w-3.5 h-3.5 fill-current" />
+                        <Phone className="w-4 h-4 fill-current" />
                         <span>Direct In-App Call</span>
                       </button>
 
                       {/* Quick Chat Drawer Toggle */}
                       <button
                         onClick={() => setShowChatDrawer(!showChatDrawer)}
-                        className={`flex items-center gap-1.5 px-3.5 py-2.5 text-xs font-bold rounded-xl border transition-colors ${
+                        className={`flex items-center gap-1.5 px-3.5 py-2.5 text-sm font-bold rounded-md border transition-colors ${
                           showChatDrawer
-                            ? 'bg-amber-500 text-slate-950 border-amber-500'
-                            : 'bg-slate-800 text-slate-200 border-slate-700 hover:bg-slate-700'
+                            ? 'bg-brand text-brand-text border-late'
+                            : 'bg-surface text-ink border-subtle hover:bg-surface'
                         }`}
                       >
-                        <MessageSquare className="w-3.5 h-3.5" />
+                        <MessageSquare className="w-4 h-4" />
                         <span>Chat with Rider</span>
                       </button>
 
                       {/* Share Trip Link */}
                       <button
                         onClick={() => handleShareTrip(activeTrip.id)}
-                        className="flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-slate-300 bg-slate-800/80 border border-slate-700 rounded-xl hover:bg-slate-700 transition-colors"
-                        title="Share live location with friends or family on WhatsApp"
+                        className="flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-ink bg-surface/80 border border-subtle rounded-md hover:bg-surface transition-colors"
+                        aria-label="Share live location with friends or family on WhatsApp" title="Share live location with friends or family on WhatsApp"
                       >
-                        <Share2 className="w-3.5 h-3.5" />
+                        <Share2 className="w-4 h-4" />
                         <span className="hidden sm:inline">Share Trip</span>
                       </button>
 
                       {/* Simulator Fast-Forward Control */}
                       <button
                         onClick={() => fastForwardTrip(activeTrip.id)}
-                        className="flex items-center gap-1.5 px-3 py-2.5 text-xs font-semibold text-amber-300 bg-amber-950/40 border border-amber-800/80 rounded-xl hover:bg-amber-900/60 transition-colors ml-auto"
-                        title="Test next stage of ride progression"
+                        className="flex items-center gap-1.5 px-3 py-2.5 text-sm font-semibold text-late-text bg-late-bg border border-late rounded-md hover:bg-late-bg transition-colors ml-auto"
+                        aria-label="Test next stage of ride progression" title="Test next stage of ride progression"
                       >
-                        <Zap className="w-3.5 h-3.5 text-amber-400" />
+                        <Zap className="w-4 h-4 text-late-text" />
                         <span>
                           {activeTrip.status === 'accepted' && 'Simulate Arrived'}
                           {activeTrip.status === 'arrived' && 'Simulate Trip Start'}
@@ -749,22 +749,22 @@ export const PassengerExperience: React.FC = () => {
 
                     {/* Quick In-App Chat Drawer */}
                     {showChatDrawer && (
-                      <div className="bg-slate-950 border border-slate-800 rounded-xl p-3.5 flex flex-col gap-3">
-                        <div className="flex items-center justify-between border-b border-slate-800/80 pb-2">
-                          <span className="text-xs font-bold text-white flex items-center gap-1.5">
-                            <MessageSquare className="w-3.5 h-3.5 text-amber-400" />
+                      <div className="bg-canvas border border-subtle rounded-md p-3.5 flex flex-col gap-3">
+                        <div className="flex items-center justify-between border-b border-subtle pb-2">
+                          <span className="text-sm font-bold text-ink flex items-center gap-1.5">
+                            <MessageSquare className="w-4 h-4 text-late-text" />
                             <span>Quick Chat with {activeTrip.assignedDriver.fullName.split(' ')[0]}</span>
                           </span>
                           <button
                             onClick={() => setShowChatDrawer(false)}
-                            className="text-slate-400 hover:text-white"
+                            className="text-secondary hover:text-brand"
                           >
                             <X className="w-4 h-4" />
                           </button>
                         </div>
 
                         {/* Chat History */}
-                        <div className="max-h-40 overflow-y-auto flex flex-col gap-2 p-1 text-xs">
+                        <div className="max-h-40 overflow-y-auto flex flex-col gap-2 p-1 text-sm">
                           {chatMessages.map((msg, idx) => (
                             <div
                               key={idx}
@@ -773,15 +773,15 @@ export const PassengerExperience: React.FC = () => {
                               }`}
                             >
                               <div
-                                className={`px-3 py-2 rounded-xl text-xs ${
+                                className={`px-3 py-2 rounded-md text-sm ${
                                   msg.sender === 'passenger'
-                                    ? 'bg-amber-500 text-slate-950 font-medium'
-                                    : 'bg-slate-800 text-slate-200 border border-slate-700'
+                                    ? 'bg-brand text-brand-text font-medium'
+                                    : 'bg-surface text-ink border border-subtle'
                                 }`}
                               >
                                 {msg.text}
                               </div>
-                              <span className="text-[9px] text-slate-500 mt-0.5">{msg.time}</span>
+                              <span className="text-sm text-secondary mt-0.5">{msg.time}</span>
                             </div>
                           ))}
                         </div>
@@ -792,7 +792,7 @@ export const PassengerExperience: React.FC = () => {
                             <button
                               key={idx}
                               onClick={() => handleSendChatMessage(canned)}
-                              className="text-[11px] px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-slate-300 rounded-lg border border-slate-700/80 transition-colors text-left"
+                              className="text-sm px-2.5 py-1 bg-canvas hover:bg-surface text-ink rounded-md border border-subtle transition-colors text-left"
                             >
                               {canned}
                             </button>
@@ -809,11 +809,11 @@ export const PassengerExperience: React.FC = () => {
                               if (e.key === 'Enter') handleSendChatMessage(customChatInput);
                             }}
                             placeholder="Type a message to driver..."
-                            className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-500"
+                            className="flex-1 bg-canvas border border-subtle rounded-md px-3 py-2 text-sm text-ink focus:outline-none focus:border-late"
                           />
                           <button
                             onClick={() => handleSendChatMessage(customChatInput)}
-                            className="p-2 bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-xl font-bold transition-colors"
+                            className="p-2 bg-brand hover:bg-brand text-brand-text rounded-md font-bold transition-colors"
                           >
                             <Send className="w-4 h-4" />
                           </button>
@@ -824,33 +824,33 @@ export const PassengerExperience: React.FC = () => {
                 )}
 
                 {/* TRIP ROUTE SUMMARY & SAFETY BOARDING CHECKLIST */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm bg-surface/60 p-3.5 rounded-md border border-subtle">
                   <div className="flex items-start gap-2.5">
-                    <div className="w-3 h-3 rounded-full bg-emerald-400 mt-1 shrink-0 ring-4 ring-emerald-500/20" />
+                    <div className="w-4 h-4 rounded-md bg-present mt-1 shrink-0 ring-4 ring-present" />
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Pickup Point</span>
-                      <p className="font-bold text-slate-100">{activeTrip.pickupName}</p>
+                      <span className="text-sm text-secondary  font-bold tracking-wider">Pickup Point</span>
+                      <p className="font-bold text-ink">{activeTrip.pickupName}</p>
                     </div>
                   </div>
 
                   <div className="flex items-start gap-2.5">
-                    <div className="w-3 h-3 rounded-full bg-rose-400 mt-1 shrink-0 ring-4 ring-rose-500/20" />
+                    <div className="w-4 h-4 rounded-md bg-absent mt-1 shrink-0 ring-4 ring-absent" />
                     <div>
-                      <span className="text-[10px] text-slate-400 uppercase font-bold tracking-wider">Destination</span>
-                      <p className="font-bold text-slate-100">{activeTrip.destinationName}</p>
+                      <span className="text-sm text-secondary  font-bold tracking-wider">Destination</span>
+                      <p className="font-bold text-ink">{activeTrip.destinationName}</p>
                     </div>
                   </div>
                 </div>
 
                 {/* Fare & Cash Payment Notice */}
-                <div className="flex items-center justify-between text-xs bg-amber-500/10 border border-amber-500/20 px-3.5 py-2.5 rounded-xl text-amber-300">
+                <div className="flex items-center justify-between text-sm bg-late-bg border border-late px-3.5 py-2.5 rounded-md text-late-text">
                   <div className="flex items-center gap-2">
-                    <Banknote className="w-4 h-4 text-amber-400" />
+                    <Banknote className="w-4 h-4 text-late-text" />
                     <span>
                       {paymentMethod === 'cash' ? 'Pay Cash to Rider at Destination' : 'UKADA Cashless Payment'}
                     </span>
                   </div>
-                  <span className="font-bold text-base text-white font-mono tabular-nums">
+                  <span className="font-bold text-base text-ink font-mono tabular-nums">
                     ₦{activeTrip.finalFare || activeTrip.estimatedFare}
                   </span>
                 </div>
@@ -858,7 +858,7 @@ export const PassengerExperience: React.FC = () => {
             )}
 
             {/* LIVE INTERACTIVE MAP WITH VEHICLE RADAR & FLEET */}
-            <div className="relative rounded-2xl overflow-hidden border border-slate-800 shadow-xl">
+            <div className="relative rounded-md overflow-hidden border border-subtle shadow-none">
               <InteractiveMap
                 drivers={drivers}
                 activeTrip={activeTrip}
@@ -873,31 +873,31 @@ export const PassengerExperience: React.FC = () => {
               />
 
               {/* Map floating hint */}
-              <div className="absolute bottom-3 left-3 bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-lg border border-slate-700/80 text-[11px] text-slate-300 flex items-center gap-2 shadow-lg">
-                <Compass className="w-3.5 h-3.5 text-amber-400" />
+              <div className="absolute bottom-3 left-3 bg-surface/90 backdrop-blur-md px-3 py-1.5 rounded-md border border-subtle text-sm text-ink flex items-center gap-2 shadow-none">
+                <Compass className="w-4 h-4 text-late-text" />
                 <span>Tap any landmark on the map to set destination</span>
               </div>
             </div>
 
             {/* BOOKING PLANNING SUITE (Rendered when no active trip) */}
             {!activeTrip && (
-              <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-6 shadow-2xl flex flex-col gap-5">
+              <div className="bg-canvas border border-subtle rounded-md p-4 sm:p-6 shadow-none flex flex-col gap-5">
                 <div>
                   <div className="flex items-center justify-between">
-                    <h2 className="text-base sm:text-lg font-bold text-white flex items-center gap-2">
-                      <Navigation className="w-4 h-4 text-amber-400" />
+                    <h2 className="text-base sm:text-lg font-bold text-ink flex items-center gap-2">
+                      <Navigation className="w-4 h-4 text-late-text" />
                       <span>Where would you like to go?</span>
                     </h2>
-                    <span className="text-xs text-amber-400 font-mono">Ukana Transit Hub</span>
+                    <span className="text-sm text-late-text font-mono tabular-nums">Ukana Transit Hub</span>
                   </div>
-                  <p className="text-xs text-slate-400 mt-1">
-                    Transparent local rates, vetted helmet-certified riders, and direct in-app voice calling.
+                  <p className="text-sm text-secondary mt-1">
+                    Upfront fare estimate and in-app voice calling.
                   </p>
                 </div>
 
                 {/* Popular Destinations Quick Chips */}
                 <div className="flex flex-col gap-1.5">
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                  <span className="text-sm font-bold text-secondary  tracking-wider">
                     Quick Landmark Shortcuts:
                   </span>
                   <div className="flex flex-wrap gap-1.5">
@@ -906,13 +906,13 @@ export const PassengerExperience: React.FC = () => {
                         key={s.id}
                         type="button"
                         onClick={() => setDestinationId(s.id)}
-                        className={`text-xs px-2.5 py-1 rounded-lg border transition-all flex items-center gap-1 ${
+                        className={`text-sm px-2.5 py-1 rounded-md border transition-all flex items-center gap-1 ${
                           destinationId === s.id
-                            ? 'bg-amber-500/20 text-amber-300 border-amber-500 font-bold'
-                            : 'bg-slate-950/70 text-slate-300 border-slate-800 hover:border-slate-700 hover:text-white'
+                            ? 'bg-late-bg text-late-text border-late font-bold'
+                            : 'bg-surface/70 text-ink border-subtle hover:border-subtle hover:text-brand'
                         }`}
                       >
-                        <MapPin className="w-3 h-3 text-amber-400" />
+                        <MapPin className="w-4 h-4 text-late-text" />
                         <span>{s.label}</span>
                       </button>
                     ))}
@@ -920,18 +920,18 @@ export const PassengerExperience: React.FC = () => {
                 </div>
 
                 {/* Route Inputs (Pickup & Destination) with Swap Button */}
-                <div className="bg-slate-950/70 p-4 rounded-xl border border-slate-800 flex flex-col gap-3 relative">
+                <div className="bg-surface/70 p-4 rounded-md border border-subtle flex flex-col gap-3 relative">
                   {/* Pickup Selection */}
                   <div className="flex items-start gap-3">
-                    <div className="w-3 h-3 rounded-full bg-emerald-400 mt-3 shrink-0 ring-4 ring-emerald-500/20" />
+                    <div className="w-4 h-4 rounded-md bg-present mt-3 shrink-0 ring-4 ring-present" />
                     <div className="flex-1 flex flex-col gap-1">
-                      <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
+                      <label className="text-sm font-bold text-secondary  tracking-wide">
                         Pickup Location in Ukana
                       </label>
                       <select
                         value={pickupId}
                         onChange={(e) => setPickupId(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 transition-colors font-medium"
+                        className="w-full bg-canvas border border-subtle rounded-md px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-late transition-colors font-medium"
                       >
                         {landmarks.map((landmark) => (
                           <option key={`p-${landmark.id}`} value={landmark.id}>
@@ -944,36 +944,36 @@ export const PassengerExperience: React.FC = () => {
                         value={customPickupText}
                         onChange={(e) => setCustomPickupText(e.target.value)}
                         placeholder="Specific pickup landmark or gate (e.g. Near Faculty of Science)..."
-                        className="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
+                        className="bg-surface/60 border border-subtle rounded-md px-3 py-1.5 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-late"
                       />
                     </div>
                   </div>
 
                   {/* Swap Button Divider */}
                   <div className="relative flex items-center justify-center my-0.5">
-                    <div className="border-t border-slate-800 flex-1" />
+                    <div className="border-t border-subtle flex-1" />
                     <button
                       type="button"
                       onClick={handleSwapLocations}
-                      className="mx-3 p-1.5 rounded-full bg-slate-800 hover:bg-slate-700 text-amber-400 border border-slate-700 transition-transform active:scale-90"
-                      title="Swap pickup and destination"
+                      className="mx-3 p-1.5 rounded-md bg-surface hover:bg-surface text-late-text border border-subtle transition-transform active:scale-90"
+                      aria-label="Swap pickup and destination" title="Swap pickup and destination"
                     >
-                      <ArrowUpDown className="w-3.5 h-3.5" />
+                      <ArrowUpDown className="w-4 h-4" />
                     </button>
-                    <div className="border-t border-slate-800 flex-1" />
+                    <div className="border-t border-subtle flex-1" />
                   </div>
 
                   {/* Destination Selection */}
                   <div className="flex items-start gap-3">
-                    <div className="w-3 h-3 rounded-full bg-rose-400 mt-3 shrink-0 ring-4 ring-rose-500/20" />
+                    <div className="w-4 h-4 rounded-md bg-absent mt-3 shrink-0 ring-4 ring-absent" />
                     <div className="flex-1 flex flex-col gap-1">
-                      <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
+                      <label className="text-sm font-bold text-secondary  tracking-wide">
                         Drop-Off Destination
                       </label>
                       <select
                         value={destinationId}
                         onChange={(e) => setDestinationId(e.target.value)}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500 transition-colors font-medium"
+                        className="w-full bg-canvas border border-subtle rounded-md px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-late transition-colors font-medium"
                       >
                         {landmarks.map((landmark) => (
                           <option key={`d-${landmark.id}`} value={landmark.id}>
@@ -986,20 +986,20 @@ export const PassengerExperience: React.FC = () => {
                         value={customDestText}
                         onChange={(e) => setCustomDestText(e.target.value)}
                         placeholder="Specific drop-off instructions or house landmark..."
-                        className="bg-slate-900/60 border border-slate-800 rounded-lg px-3 py-1.5 text-xs text-slate-200 placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
+                        className="bg-surface/60 border border-subtle rounded-md px-3 py-1.5 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-late"
                       />
                     </div>
                   </div>
 
                   {/* Route Quick Metrics */}
-                  <div className="flex items-center justify-between text-xs text-slate-400 pt-1 border-t border-slate-800/80">
+                  <div className="flex items-center justify-between text-sm text-secondary pt-1 border-t border-subtle">
                     <span className="flex items-center gap-1.5">
-                      <Navigation className="w-3.5 h-3.5 text-amber-400" />
-                      <span>Distance: <strong className="text-white font-mono">{currentDistanceKm} km</strong></span>
+                      <Navigation className="w-4 h-4 text-late-text" />
+                      <span>Distance: <strong className="text-ink font-mono tabular-nums">{currentDistanceKm} km</strong></span>
                     </span>
                     <span className="flex items-center gap-1.5">
-                      <Clock className="w-3.5 h-3.5 text-emerald-400" />
-                      <span>Est. Transit: <strong className="text-white font-mono">{Math.round(currentDistanceKm * 2.5)} mins</strong></span>
+                      <Clock className="w-4 h-4 text-present-text" />
+                      <span>Est. Transit: <strong className="text-ink font-mono tabular-nums">{Math.round(currentDistanceKm * 2.5)} mins</strong></span>
                     </span>
                   </div>
                 </div>
@@ -1007,37 +1007,37 @@ export const PassengerExperience: React.FC = () => {
                 {/* VEHICLE TIER SELECTOR */}
                 <div className="flex flex-col gap-2.5">
                   <div className="flex items-center justify-between">
-                    <label className="text-xs font-bold text-slate-300">Choose Vehicle Class</label>
+                    <label className="text-sm font-bold text-ink">Choose Vehicle Class</label>
                     <button
                       type="button"
                       onClick={() => setShowFareBreakdown(!showFareBreakdown)}
-                      className="text-[11px] text-amber-400 hover:underline flex items-center gap-1"
+                      className="text-sm text-late-text hover:underline flex items-center gap-1"
                     >
-                      <Percent className="w-3 h-3" />
+                      <Percent className="w-4 h-4" />
                       <span>Fare Calculation Rules</span>
                     </button>
                   </div>
 
                   {/* Detailed Fare breakdown breakdown accordion */}
                   {showFareBreakdown && (
-                    <div className="bg-slate-950 p-3 rounded-xl border border-slate-800 text-xs flex flex-col gap-1.5 text-slate-300">
+                    <div className="bg-canvas p-3 rounded-md border border-subtle text-sm flex flex-col gap-1.5 text-ink">
                       <div className="flex justify-between">
                         <span>Okada Base Fare:</span>
-                        <span className="font-mono text-white">₦{okadaRule.baseFare}</span>
+                        <span className="font-mono tabular-nums text-ink">₦{okadaRule.baseFare}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Okada Per Km Rate:</span>
-                        <span className="font-mono text-white">₦{okadaRule.perKmRate}/km</span>
+                        <span className="font-mono tabular-nums text-ink">₦{okadaRule.perKmRate}/km</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Keke Base Fare (Up to 3 passengers):</span>
-                        <span className="font-mono text-white">₦{kekeRule.baseFare}</span>
+                        <span className="font-mono tabular-nums text-ink">₦{kekeRule.baseFare}</span>
                       </div>
                       <div className="flex justify-between">
                         <span>Keke Per Km Rate:</span>
-                        <span className="font-mono text-white">₦{kekeRule.perKmRate}/km</span>
+                        <span className="font-mono tabular-nums text-ink">₦{kekeRule.perKmRate}/km</span>
                       </div>
-                      <div className="text-[10px] text-emerald-400 mt-1">
+                      <div className="text-sm text-present-text mt-1">
                         * Zero surge gouging. Regulated community fare structure for Essien Udim and Ikot Ekpene.
                       </div>
                     </div>
@@ -1047,32 +1047,32 @@ export const PassengerExperience: React.FC = () => {
                     {/* Okada Card */}
                     <div
                       onClick={() => setSelectedVehicle('okada')}
-                      className={`relative flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
+                      className={`relative flex items-center gap-3.5 p-4 rounded-md border cursor-pointer transition-all ${
                         selectedVehicle === 'okada'
-                          ? 'bg-amber-950/40 border-amber-500 ring-2 ring-amber-500/50 shadow-lg shadow-amber-500/10'
-                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                          ? 'bg-late-bg border-late ring-2 ring-late shadow-none '
+                          : 'bg-surface/60 border-subtle hover:border-subtle'
                       }`}
                     >
                       <div className="relative">
                         <img
                           src={resolveImageUrl(ASSET_OKADA)}
                           alt="UKADA Okada Rider"
-                          className="w-16 h-14 rounded-xl object-cover shrink-0 border border-slate-700 shadow-md"
+                          className="w-16 h-14 rounded-md object-cover shrink-0 border border-subtle shadow-none"
                         />
-                        <span className="absolute -top-1 -right-1 bg-amber-400 text-slate-950 text-[9px] font-extrabold px-1 rounded">
+                        <span className="absolute -top-1 -right-1 bg-brand text-brand-text text-sm font-extrabold px-1 rounded">
                           FAST
                         </span>
                       </div>
 
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-sm font-extrabold text-white">UKADA OKADA</h4>
-                          <span className="font-mono text-base font-bold text-amber-400 tabular-nums">
+                          <h4 className="text-sm font-extrabold text-ink">UKADA OKADA</h4>
+                          <span className="font-mono tabular-nums text-base font-bold text-late-text tabular-nums">
                             ₦{okadaEstimate}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-300 mt-0.5">Motorcycle &middot; Solo rider</p>
-                        <div className="flex items-center gap-2 text-[10px] text-emerald-400 font-semibold mt-1">
+                        <p className="text-sm text-ink mt-0.5">Motorcycle &middot; Solo rider</p>
+                        <div className="flex items-center gap-2 text-sm text-present-text font-semibold mt-1">
                           <span>Clean Helmet Included</span>
                           <span>&middot;</span>
                           <span>~3 mins ETA</span>
@@ -1083,32 +1083,32 @@ export const PassengerExperience: React.FC = () => {
                     {/* Keke Card */}
                     <div
                       onClick={() => setSelectedVehicle('keke')}
-                      className={`relative flex items-center gap-3.5 p-4 rounded-2xl border cursor-pointer transition-all ${
+                      className={`relative flex items-center gap-3.5 p-4 rounded-md border cursor-pointer transition-all ${
                         selectedVehicle === 'keke'
-                          ? 'bg-emerald-950/40 border-emerald-500 ring-2 ring-emerald-500/50 shadow-lg shadow-emerald-500/10'
-                          : 'bg-slate-950/60 border-slate-800 hover:border-slate-700'
+                          ? 'bg-present-bg border-present ring-2 ring-present shadow-none '
+                          : 'bg-surface/60 border-subtle hover:border-subtle'
                       }`}
                     >
                       <div className="relative">
                         <img
                           src={resolveImageUrl(ASSET_KEKE)}
                           alt="UKADA Keke Tricycle"
-                          className="w-16 h-14 rounded-xl object-cover shrink-0 border border-slate-700 shadow-md"
+                          className="w-16 h-14 rounded-md object-cover shrink-0 border border-subtle shadow-none"
                         />
-                        <span className="absolute -top-1 -right-1 bg-emerald-400 text-slate-950 text-[9px] font-extrabold px-1 rounded">
+                        <span className="absolute -top-1 -right-1 bg-present text-brand-text text-sm font-extrabold px-1 rounded">
                           RAIN-PROOF
                         </span>
                       </div>
 
                       <div className="flex-1">
                         <div className="flex items-center justify-between">
-                          <h4 className="text-sm font-extrabold text-white">UKADA KEKE</h4>
-                          <span className="font-mono text-base font-bold text-emerald-400 tabular-nums">
+                          <h4 className="text-sm font-extrabold text-ink">UKADA KEKE</h4>
+                          <span className="font-mono tabular-nums text-base font-bold text-present-text tabular-nums">
                             ₦{kekeEstimate}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-300 mt-0.5">Tricycle &middot; Up to 3 passengers</p>
-                        <div className="flex items-center gap-2 text-[10px] text-emerald-400 font-semibold mt-1">
+                        <p className="text-sm text-ink mt-0.5">Tricycle &middot; Up to 3 passengers</p>
+                        <div className="flex items-center gap-2 text-sm text-present-text font-semibold mt-1">
                           <span>Covered Roof &amp; Luggage</span>
                           <span>&middot;</span>
                           <span>~5 mins ETA</span>
@@ -1119,21 +1119,21 @@ export const PassengerExperience: React.FC = () => {
                 </div>
 
                 {/* PARCEL & ERRAND DELIVERY TOGGLE */}
-                <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800/80 flex flex-col gap-2">
+                <div className="bg-surface/80 p-3.5 rounded-md border border-subtle flex flex-col gap-2">
                   <div className="flex items-center justify-between">
-                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-200 cursor-pointer">
+                    <label className="flex items-center gap-2 text-sm font-semibold text-ink cursor-pointer">
                       <input
                         type="checkbox"
                         checked={isDeliveryMode}
                         onChange={(e) => setIsDeliveryMode(e.target.checked)}
-                        className="rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-amber-500"
+                        className="rounded border-subtle bg-canvas text-late-text focus:ring-late"
                       />
                       <span className="flex items-center gap-1.5">
-                        <Luggage className="w-3.5 h-3.5 text-amber-400" />
+                        <Luggage className="w-4 h-4 text-late-text" />
                         <span>UKADA Parcel Delivery (Send an item or package)</span>
                       </span>
                     </label>
-                    <span className="text-[10px] bg-slate-800 px-2 py-0.5 rounded text-slate-400">Door-to-door</span>
+                    <span className="text-sm bg-surface px-2 py-0.5 rounded text-secondary">Door-to-door</span>
                   </div>
 
                   {isDeliveryMode && (
@@ -1142,7 +1142,7 @@ export const PassengerExperience: React.FC = () => {
                       value={deliveryNote}
                       onChange={(e) => setDeliveryNote(e.target.value)}
                       placeholder="Describe parcel & recipient phone number (e.g., Documents for student, call +234...)"
-                      className="bg-slate-900 border border-slate-700 rounded-lg p-2 text-xs text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-500"
+                      className="bg-canvas border border-subtle rounded-md p-2 text-sm text-ink placeholder:text-secondary focus:outline-none focus:border-late"
                     />
                   )}
                 </div>
@@ -1150,70 +1150,70 @@ export const PassengerExperience: React.FC = () => {
                 {/* PAYMENT METHOD & PROMO CODE */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {/* Payment Method Selector */}
-                  <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 flex flex-col gap-2">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
+                  <div className="bg-surface/80 p-3.5 rounded-md border border-subtle flex flex-col gap-2">
+                    <label className="text-sm font-bold text-secondary  tracking-wide">
                       Payment Method
                     </label>
                     <div className="grid grid-cols-3 gap-1.5">
                       <button
                         type="button"
                         onClick={() => setPaymentMethod('cash')}
-                        className={`py-2 px-1 text-xs font-bold rounded-lg border flex flex-col items-center gap-1 transition-colors ${
+                        className={`py-2 px-1 text-sm font-bold rounded-md border flex flex-col items-center gap-1 transition-colors ${
                           paymentMethod === 'cash'
-                            ? 'bg-amber-500/20 text-amber-400 border-amber-500'
-                            : 'bg-slate-900 text-slate-400 border-slate-800'
+                            ? 'bg-late-bg text-late-text border-late'
+                            : 'bg-canvas text-secondary border-subtle'
                         }`}
                       >
-                        <Banknote className="w-3.5 h-3.5" />
+                        <Banknote className="w-4 h-4" />
                         <span>Cash</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setPaymentMethod('wallet')}
-                        className={`py-2 px-1 text-xs font-bold rounded-lg border flex flex-col items-center gap-1 transition-colors ${
+                        className={`py-2 px-1 text-sm font-bold rounded-md border flex flex-col items-center gap-1 transition-colors ${
                           paymentMethod === 'wallet'
-                            ? 'bg-amber-500/20 text-amber-400 border-amber-500'
-                            : 'bg-slate-900 text-slate-400 border-slate-800'
+                            ? 'bg-late-bg text-late-text border-late'
+                            : 'bg-canvas text-secondary border-subtle'
                         }`}
                       >
-                        <Wallet className="w-3.5 h-3.5" />
+                        <Wallet className="w-4 h-4" />
                         <span>Wallet</span>
                       </button>
 
                       <button
                         type="button"
                         onClick={() => setPaymentMethod('transfer')}
-                        className={`py-2 px-1 text-xs font-bold rounded-lg border flex flex-col items-center gap-1 transition-colors ${
+                        className={`py-2 px-1 text-sm font-bold rounded-md border flex flex-col items-center gap-1 transition-colors ${
                           paymentMethod === 'transfer'
-                            ? 'bg-amber-500/20 text-amber-400 border-amber-500'
-                            : 'bg-slate-900 text-slate-400 border-slate-800'
+                            ? 'bg-late-bg text-late-text border-late'
+                            : 'bg-canvas text-secondary border-subtle'
                         }`}
                       >
-                        <CreditCard className="w-3.5 h-3.5" />
+                        <CreditCard className="w-4 h-4" />
                         <span>Transfer</span>
                       </button>
                     </div>
 
                     {paymentMethod === 'cash' && (
-                      <label className="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+                      <label className="flex items-center gap-2 text-sm text-ink cursor-pointer pt-1">
                         <input
                           type="checkbox"
                           checked={needCashChange}
                           onChange={(e) => setNeedCashChange(e.target.checked)}
-                          className="rounded border-slate-700 bg-slate-900 text-amber-500 focus:ring-amber-500"
+                          className="rounded border-subtle bg-canvas text-late-text focus:ring-late"
                         />
                         <span>I have ₦1,000 / ₦5,000 note (Need rider to bring change)</span>
                       </label>
                     )}
 
                     {paymentMethod === 'wallet' && (
-                      <div className="flex items-center justify-between text-[11px] text-slate-300 pt-1">
+                      <div className="flex items-center justify-between text-sm text-ink pt-1">
                         <span>Balance: ₦{walletBalance.toLocaleString()}</span>
                         <button
                           type="button"
                           onClick={() => setShowWalletModal(true)}
-                          className="text-amber-400 underline"
+                          className="text-late-text underline"
                         >
                           Top Up
                         </button>
@@ -1222,8 +1222,8 @@ export const PassengerExperience: React.FC = () => {
                   </div>
 
                   {/* Promo Code Input */}
-                  <div className="bg-slate-950/80 p-3.5 rounded-xl border border-slate-800 flex flex-col gap-2">
-                    <label className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
+                  <div className="bg-surface/80 p-3.5 rounded-md border border-subtle flex flex-col gap-2">
+                    <label className="text-sm font-bold text-secondary  tracking-wide">
                       Discount Code (e.g. UKANA2026)
                     </label>
                     <div className="flex items-center gap-2">
@@ -1232,26 +1232,26 @@ export const PassengerExperience: React.FC = () => {
                         value={promoCodeInput}
                         onChange={(e) => setPromoCodeInput(e.target.value)}
                         placeholder="UKANA2026 or CAMPUS"
-                        className="flex-1 bg-slate-900 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white uppercase focus:outline-none focus:border-amber-500"
+                        className="flex-1 bg-canvas border border-subtle rounded-md px-3 py-2 text-sm text-ink  focus:outline-none focus:border-late"
                       />
                       <button
                         type="button"
                         onClick={handleApplyPromo}
-                        className="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-amber-400 font-bold text-xs rounded-xl border border-slate-700"
+                        className="px-3 py-2 bg-surface hover:bg-surface text-late-text font-bold text-sm rounded-md border border-subtle"
                       >
                         Apply
                       </button>
                     </div>
 
                     {appliedPromo && (
-                      <div className="flex items-center gap-1.5 text-xs text-emerald-400">
-                        <CheckCircle2 className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-1.5 text-sm text-present-text">
+                        <CheckCircle2 className="w-4 h-4" />
                         <span>{appliedPromo.label} applied!</span>
                       </div>
                     )}
                     {promoError && (
-                      <div className="text-xs text-rose-400 flex items-center gap-1">
-                        <AlertCircle className="w-3.5 h-3.5" />
+                      <div className="text-sm text-absent-text flex items-center gap-1">
+                        <AlertCircle className="w-4 h-4" />
                         <span>{promoError}</span>
                       </div>
                     )}
@@ -1259,27 +1259,27 @@ export const PassengerExperience: React.FC = () => {
                 </div>
 
                 {/* DIRECT CALL BANNER FEATURE */}
-                <div className="p-3.5 bg-emerald-950/40 border border-emerald-500/30 rounded-2xl flex items-start gap-3 text-xs text-emerald-300">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 flex items-center justify-center shrink-0 text-emerald-400 mt-0.5">
+                <div className="p-3.5 bg-present-bg border border-present rounded-md flex items-start gap-3 text-sm text-present-text">
+                  <div className="w-8 h-8 rounded-full bg-present-bg border border-present flex items-center justify-center shrink-0 text-present-text mt-0.5">
                     <Phone className="w-4 h-4 fill-current" />
                   </div>
                   <div className="flex-1">
-                    <div className="flex items-center gap-2 font-bold text-white">
+                    <div className="flex items-center gap-2 font-bold text-ink">
                       <span>Direct In-App Voice Calling Included</span>
-                      <span className="text-[10px] font-mono px-2 py-0.5 bg-emerald-500/20 text-emerald-300 rounded-full border border-emerald-500/40">
+                      <span className="text-sm font-mono tabular-nums px-2 py-0.5 bg-present-bg text-present-text rounded-md border border-present">
                         Zero Phone Airtime
                       </span>
                     </div>
-                    <p className="text-[11px] text-slate-300 mt-0.5">
-                      Communicate crystal-clear directly inside UKADA with your rider. No airtime deductions, no external WhatsApp or phone dialers required.
+                    <p className="text-sm text-ink mt-0.5">
+                      Call your rider inside UKADA, subject to network quality.
                     </p>
                   </div>
                 </div>
 
                 {/* BOOKING ACTION BUTTONS */}
-                <div className="pt-2 border-t border-slate-800 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  <div className="text-xs text-slate-400">
-                    Est. Fare: <strong className="text-white text-sm font-mono">₦{activeFareEstimate}</strong> &middot;{' '}
+                <div className="pt-2 border-t border-subtle flex flex-col sm:flex-row items-center justify-between gap-3">
+                  <div className="text-sm text-secondary">
+                    Est. Fare: <strong className="text-ink text-sm font-mono tabular-nums">₦{activeFareEstimate}</strong> &middot;{' '}
                     <span>{paymentMethod === 'cash' ? 'Cash to Rider' : 'Cashless Wallet'}</span>
                   </div>
 
@@ -1291,10 +1291,10 @@ export const PassengerExperience: React.FC = () => {
                         const trip = handleConfirmBooking();
                         startInAppCall({ tripId: trip.id, callerRole: 'passenger' });
                       }}
-                      className="w-full sm:w-auto px-4 py-3 bg-emerald-500 hover:bg-emerald-400 active:scale-[0.98] text-slate-950 font-extrabold text-xs rounded-xl shadow-md transition-all flex items-center justify-center gap-2"
-                      title="Request ride and immediately launch in-app voice call to nearest driver"
+                      className="w-full sm:w-auto px-4 py-3 bg-present hover:bg-present active:scale-[0.98] text-brand-text font-extrabold text-sm rounded-md shadow-none transition-all flex items-center justify-center gap-2"
+                      aria-label="Request ride and immediately launch in-app voice call to nearest driver" title="Request ride and immediately launch in-app voice call to nearest driver"
                     >
-                      <Phone className="w-3.5 h-3.5 fill-current" />
+                      <Phone className="w-4 h-4 fill-current" />
                       <span>Book &amp; Call Rider</span>
                     </button>
 
@@ -1302,7 +1302,7 @@ export const PassengerExperience: React.FC = () => {
                     <button
                       type="button"
                       onClick={handleConfirmBooking}
-                      className="w-full sm:w-auto px-6 py-3 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-extrabold text-xs rounded-xl shadow-lg shadow-amber-500/25 transition-all flex items-center justify-center gap-2"
+                      className="w-full sm:w-auto px-6 py-3 bg-brand hover:bg-brand active:scale-[0.98] text-brand-text font-extrabold text-sm rounded-md shadow-none  transition-all flex items-center justify-center gap-2"
                     >
                       <span>
                         Request {selectedVehicle === 'okada' ? 'Okada' : 'Keke'} (₦{activeFareEstimate})
@@ -1318,38 +1318,38 @@ export const PassengerExperience: React.FC = () => {
 
         {/* TAB 2: RIDE HISTORY & E-RECEIPTS */}
         {activeTab === 'history' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col gap-4">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-800 pb-3">
+          <div className="bg-canvas border border-subtle rounded-md p-5 shadow-none flex flex-col gap-4">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-subtle pb-3">
               <div>
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <History className="w-4 h-4 text-amber-400" />
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                  <History className="w-4 h-4 text-late-text" />
                   <span>My Trips &amp; Digital Receipts</span>
                 </h3>
-                <p className="text-xs text-slate-400">Past Okada and Keke rides in Akwa Ibom State</p>
+                <p className="text-sm text-secondary">Past Okada and Keke rides in Akwa Ibom State</p>
               </div>
 
               {/* Vehicle Filter Tabs */}
-              <div className="flex items-center gap-1 bg-slate-950 p-1 rounded-xl border border-slate-800 text-xs">
+              <div className="flex items-center gap-1 bg-canvas p-1 rounded-md border border-subtle text-sm">
                 <button
                   onClick={() => setHistoryFilter('all')}
-                  className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
-                    historyFilter === 'all' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                  className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+                    historyFilter === 'all' ? 'bg-brand text-brand-text' : 'text-secondary'
                   }`}
                 >
                   All ({passengerTrips.length})
                 </button>
                 <button
                   onClick={() => setHistoryFilter('okada')}
-                  className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
-                    historyFilter === 'okada' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                  className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+                    historyFilter === 'okada' ? 'bg-brand text-brand-text' : 'text-secondary'
                   }`}
                 >
                   Okada
                 </button>
                 <button
                   onClick={() => setHistoryFilter('keke')}
-                  className={`px-3 py-1 rounded-lg font-semibold transition-colors ${
-                    historyFilter === 'keke' ? 'bg-amber-500 text-slate-950' : 'text-slate-400'
+                  className={`px-3 py-1 rounded-md font-semibold transition-colors ${
+                    historyFilter === 'keke' ? 'bg-brand text-brand-text' : 'text-secondary'
                   }`}
                 >
                   Keke
@@ -1358,14 +1358,14 @@ export const PassengerExperience: React.FC = () => {
             </div>
 
             {filteredTrips.length === 0 ? (
-              <div className="py-12 text-center text-slate-400 text-xs flex flex-col items-center gap-2">
-                <div className="w-12 h-12 rounded-full bg-slate-800/80 flex items-center justify-center text-amber-400">
-                  <Navigation className="w-6 h-6" />
+              <div className="py-12 text-center text-secondary text-sm flex flex-col items-center gap-2">
+                <div className="w-12 h-12 rounded-full bg-surface/80 flex items-center justify-center text-late-text">
+                  <Navigation className="w-5 h-5" />
                 </div>
                 <span>No trips recorded under this filter. Request your first ride!</span>
                 <button
                   onClick={() => setActiveTab('book')}
-                  className="mt-2 px-4 py-2 bg-amber-500 text-slate-950 font-bold text-xs rounded-xl"
+                  className="mt-2 px-4 py-2 bg-brand text-brand-text font-bold text-sm rounded-md"
                 >
                   Book a Ride Now
                 </button>
@@ -1375,28 +1375,28 @@ export const PassengerExperience: React.FC = () => {
                 {filteredTrips.map((trip, idx) => (
                   <div
                     key={`${trip.id}-${idx}`}
-                    className="bg-slate-950 border border-slate-800/80 rounded-xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-slate-700 transition-colors"
+                    className="bg-canvas border border-subtle rounded-md p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 hover:border-subtle transition-colors"
                   >
                     <div className="flex items-start gap-3">
-                      <div className="w-10 h-10 rounded-xl bg-slate-800 flex items-center justify-center text-lg shrink-0 border border-slate-700">
-                        {trip.vehicleType === 'okada' ? '🏍' : '🛺'}
+                      <div className="w-10 h-10 rounded-full bg-surface flex items-center justify-center text-lg shrink-0 border border-subtle">
+                        {trip.vehicleType === 'okada' ? '' : ''}
                       </div>
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold text-white uppercase">
+                          <span className="text-sm font-bold text-ink ">
                             {trip.vehicleType} &middot; {trip.pickupName.split('(')[0]} &rarr; {trip.destinationName.split('(')[0]}
                           </span>
                         </div>
-                        <p className="text-[11px] text-slate-400 mt-0.5">
+                        <p className="text-sm text-secondary mt-0.5">
                           {new Date(trip.createdAt).toLocaleDateString()} at{' '}
                           {new Date(trip.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}{' '}
                           &middot; {trip.distanceKm} km
                         </p>
                         {trip.assignedDriver && (
-                          <p className="text-[11px] text-amber-400 mt-1 flex items-center gap-1.5">
+                          <p className="text-sm text-late-text mt-1 flex items-center gap-1.5">
                             <span>Driver: {trip.assignedDriver.fullName} ({trip.assignedDriver.vehicleReg})</span>
                             {trip.passengerRating && (
-                              <span className="text-amber-300 font-bold">★ {trip.passengerRating}</span>
+                              <span className="text-late-text font-bold">★ {trip.passengerRating}</span>
                             )}
                           </p>
                         )}
@@ -1404,24 +1404,24 @@ export const PassengerExperience: React.FC = () => {
                     </div>
 
                     <div className="flex sm:flex-col items-center sm:items-end justify-between w-full sm:w-auto gap-2">
-                      <span className="font-mono font-bold text-sm text-white tabular-nums">
+                      <span className="font-mono tabular-nums font-bold text-sm text-ink tabular-nums">
                         ₦{trip.finalFare || trip.estimatedFare}
                       </span>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => setShowReceiptModal(trip)}
-                          className="px-2.5 py-1 text-[11px] font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-lg border border-slate-700 flex items-center gap-1"
+                          className="px-2.5 py-1 text-sm font-semibold text-ink bg-surface hover:bg-surface rounded-md border border-subtle flex items-center gap-1"
                         >
-                          <FileText className="w-3 h-3 text-amber-400" />
+                          <FileText className="w-4 h-4 text-late-text" />
                           <span>Receipt</span>
                         </button>
 
                         <button
                           onClick={() => handleRebookRoute(trip)}
-                          className="px-2.5 py-1 text-[11px] font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg flex items-center gap-1"
-                          title="Quickly fill booking form with this route"
+                          className="px-2.5 py-1 text-sm font-bold text-brand-text bg-brand hover:bg-brand rounded-md flex items-center gap-1"
+                          aria-label="Quickly fill booking form with this route" title="Quickly fill booking form with this route"
                         >
-                          <RotateCcw className="w-3 h-3" />
+                          <RotateCcw className="w-4 h-4" />
                           <span>Re-Book</span>
                         </button>
                       </div>
@@ -1435,74 +1435,74 @@ export const PassengerExperience: React.FC = () => {
 
         {/* TAB 3: SAFETY & RULES */}
         {activeTab === 'safety' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col gap-5">
+          <div className="bg-canvas border border-subtle rounded-md p-5 shadow-none flex flex-col gap-5">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-emerald-400" />
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                <ShieldCheck className="w-5 h-5 text-present-text" />
                 <span>UKADA Passenger Safety Constitution</span>
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-sm text-secondary mt-0.5">
                 Regulated community safety standards across Essien Udim and Akwa Ibom State.
               </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-              <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 bg-canvas rounded-md border border-subtle flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 text-late-text text-sm font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-present-text" />
                   <span>Mandatory Sanitized Helmets</span>
                 </div>
-                <p className="text-xs text-slate-300">
-                  Every UKADA Okada rider is required by transit union regulation to provide a clean, sanitized helmet for you. Refuse to ride if helmet is not provided.
+                <p className="text-sm text-ink">
+                  Ask your rider for a passenger helmet before the trip starts.
                 </p>
               </div>
 
-              <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 bg-canvas rounded-md border border-subtle flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 text-late-text text-sm font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-present-text" />
                   <span>4-Digit Security Boarding PIN</span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-sm text-ink">
                   Verify your driver before mounting. Never board a motorcycle or keke whose license plate does not match the app plate badge.
                 </p>
               </div>
 
-              <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 bg-canvas rounded-md border border-subtle flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 text-late-text text-sm font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-present-text" />
                   <span>Strict Single Passenger Policy on Okada</span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-sm text-ink">
                   Okadas carry strictly 1 passenger. No double passenger overloading allowed under Akwa Ibom transport regulations.
                 </p>
               </div>
 
-              <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 flex flex-col gap-1.5">
-                <div className="flex items-center gap-2 text-amber-400 text-xs font-bold">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+              <div className="p-4 bg-canvas rounded-md border border-subtle flex flex-col gap-1.5">
+                <div className="flex items-center gap-2 text-late-text text-sm font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-present-text" />
                   <span>24/7 Monitored GPS Corridor</span>
                 </div>
-                <p className="text-xs text-slate-300">
+                <p className="text-sm text-ink">
                   All active rides are tracked live by the UKADA Central Dispatch control desk at Ukana Cottage Hospital Junction.
                 </p>
               </div>
             </div>
 
             {/* Emergency Hotline Banner */}
-            <div className="p-4 bg-rose-950/40 border border-rose-800/80 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+            <div className="p-4 bg-absent-bg border border-absent rounded-md flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <h4 className="text-sm font-bold text-rose-300 flex items-center gap-2">
+                <h4 className="text-sm font-bold text-absent-text flex items-center gap-2">
                   <AlertTriangle className="w-4 h-4" />
                   <span>24/7 Security &amp; Medical SOS Desk</span>
                 </h4>
-                <p className="text-xs text-slate-300 mt-0.5">
+                <p className="text-sm text-ink mt-0.5">
                   Direct connection with Essien Udim Police Division and Ukana Cottage Hospital Ambulance.
                 </p>
               </div>
 
               <button
                 onClick={() => setShowSosModal(true)}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white font-bold text-xs rounded-xl shadow-md transition-colors"
+                className="px-4 py-2 bg-absent hover:bg-absent text-ink font-bold text-sm rounded-md shadow-none transition-colors"
               >
                 Open Emergency SOS
               </button>
@@ -1514,23 +1514,23 @@ export const PassengerExperience: React.FC = () => {
         {activeTab === 'wallet' && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Wallet Card */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col gap-4">
-              <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+            <div className="bg-canvas border border-subtle rounded-md p-5 shadow-none flex flex-col gap-4">
+              <div className="flex items-center justify-between border-b border-subtle pb-3">
                 <div className="flex items-center gap-2">
-                  <Wallet className="w-5 h-5 text-amber-400" />
-                  <h3 className="text-base font-bold text-white">UKADA Cashless Wallet</h3>
+                  <Wallet className="w-5 h-5 text-late-text" />
+                  <h3 className="text-base font-bold text-ink">UKADA Cashless Wallet</h3>
                 </div>
-                <span className="text-[10px] font-mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-500/30">
+                <span className="text-sm font-mono tabular-nums bg-present-bg text-present-text px-2 py-0.5 rounded-md border border-present">
                   Active
                 </span>
               </div>
 
-              <div className="p-4 bg-gradient-to-br from-amber-950/60 to-slate-950 rounded-xl border border-amber-500/30 flex flex-col gap-2">
-                <span className="text-xs text-slate-400">Available Commuter Balance</span>
-                <div className="font-mono text-3xl font-extrabold text-amber-400">
+              <div className="p-4    rounded-md border border-late flex flex-col gap-2">
+                <span className="text-sm text-secondary">Available Commuter Balance</span>
+                <div className="font-mono tabular-nums text-3xl font-extrabold text-late-text">
                   ₦{walletBalance.toLocaleString()}
                 </div>
-                <p className="text-[11px] text-slate-400">
+                <p className="text-sm text-secondary">
                   Use for zero-cash instant settlement with any Okada or Keke rider in Ukana.
                 </p>
               </div>
@@ -1538,42 +1538,42 @@ export const PassengerExperience: React.FC = () => {
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setShowWalletModal(true)}
-                  className="flex-1 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-colors flex items-center justify-center gap-1.5"
+                  className="flex-1 py-2.5 bg-brand hover:bg-brand text-brand-text font-bold text-sm rounded-md shadow-none transition-colors flex items-center justify-center gap-1.5"
                 >
-                  <CreditCard className="w-3.5 h-3.5" />
+                  <CreditCard className="w-4 h-4" />
                   <span>Fund Wallet (Card / USSD)</span>
                 </button>
               </div>
             </div>
 
             {/* Passenger Profile */}
-            <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col gap-4">
-              <div className="border-b border-slate-800 pb-3">
-                <h3 className="text-base font-bold text-white flex items-center gap-2">
-                  <User className="w-4 h-4 text-amber-400" />
+            <div className="bg-canvas border border-subtle rounded-md p-5 shadow-none flex flex-col gap-4">
+              <div className="border-b border-subtle pb-3">
+                <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                  <User className="w-4 h-4 text-late-text" />
                   <span>Passenger Account</span>
                 </h3>
-                <p className="text-xs text-slate-400">Verified profile for dispatch and rider communication</p>
+                <p className="text-sm text-secondary">Verified profile for dispatch and rider communication</p>
               </div>
 
               <div className="flex flex-col gap-3">
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-300">Full Name</label>
+                  <label className="text-sm font-semibold text-ink">Full Name</label>
                   <input
                     type="text"
                     value={nameInput}
                     onChange={(e) => setNameInput(e.target.value)}
-                    className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                    className="bg-canvas border border-subtle rounded-md px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-late"
                   />
                 </div>
 
                 <div className="flex flex-col gap-1">
-                  <label className="text-xs font-semibold text-slate-300">Phone Number (Nigeria)</label>
+                  <label className="text-sm font-semibold text-ink">Phone Number (Nigeria)</label>
                   <input
                     type="text"
                     value={phoneInput}
                     onChange={(e) => setPhoneInput(e.target.value)}
-                    className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white font-mono focus:outline-none focus:border-amber-500"
+                    className="bg-canvas border border-subtle rounded-md px-3.5 py-2.5 text-sm text-ink font-mono tabular-nums focus:outline-none focus:border-late"
                   />
                 </div>
 
@@ -1583,11 +1583,11 @@ export const PassengerExperience: React.FC = () => {
                     setProfileSaved(true);
                     setTimeout(() => setProfileSaved(false), 2000);
                   }}
-                  className="mt-2 py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-bold text-xs rounded-xl border border-slate-700 transition-colors flex items-center justify-center gap-2"
+                  className="mt-2 py-2.5 bg-surface hover:bg-surface text-ink font-bold text-sm rounded-md border border-subtle transition-colors flex items-center justify-center gap-2"
                 >
                   {profileSaved ? (
                     <>
-                      <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                      <CheckCircle2 className="w-4 h-4 text-present-text" />
                       <span>Profile Updated!</span>
                     </>
                   ) : (
@@ -1601,24 +1601,24 @@ export const PassengerExperience: React.FC = () => {
 
         {/* TAB 5: SUPPORT & COMPLAINTS */}
         {activeTab === 'support' && (
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl flex flex-col gap-5">
+          <div className="bg-canvas border border-subtle rounded-md p-5 shadow-none flex flex-col gap-5">
             <div>
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-amber-400" />
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                <HelpCircle className="w-5 h-5 text-late-text" />
                 <span>Passenger Support &amp; Incident Resolution</span>
               </h3>
-              <p className="text-xs text-slate-400 mt-0.5">
+              <p className="text-sm text-secondary mt-0.5">
                 Report overcharging, lost items, driver conduct, or route issues directly to the control room.
               </p>
             </div>
 
             <form onSubmit={handleComplaintSubmit} className="flex flex-col gap-4">
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-300">Category of Issue</label>
+                <label className="text-sm font-semibold text-ink">Category of Issue</label>
                 <select
                   value={complaintCategory}
                   onChange={(e: any) => setComplaintCategory(e.target.value)}
-                  className="bg-slate-950 border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="bg-canvas border border-subtle rounded-md px-3.5 py-2.5 text-sm text-ink focus:outline-none focus:border-late"
                 >
                   <option value="overcharging">Fare Discrepancy / Overcharging</option>
                   <option value="driver_behavior">Driver Conduct or Speeding</option>
@@ -1629,26 +1629,26 @@ export const PassengerExperience: React.FC = () => {
               </div>
 
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-semibold text-slate-300">Description of Issue</label>
+                <label className="text-sm font-semibold text-ink">Description of Issue</label>
                 <textarea
                   value={complaintText}
                   onChange={(e) => setComplaintText(e.target.value)}
                   placeholder="Provide specific details such as trip time, driver code, or landmark..."
                   rows={4}
-                  className="bg-slate-950 border border-slate-800 rounded-xl p-3 text-xs text-white focus:outline-none focus:border-amber-500"
+                  className="bg-canvas border border-subtle rounded-md p-3 text-sm text-ink focus:outline-none focus:border-late"
                   required
                 />
               </div>
 
               {complaintSubmitted ? (
-                <div className="p-3 bg-emerald-950/60 border border-emerald-800 rounded-xl text-xs text-emerald-300 flex items-center gap-2">
-                  <CheckCircle2 className="w-4 h-4 text-emerald-400" />
+                <div className="p-3 bg-present-bg border border-present rounded-md text-sm text-present-text flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-present-text" />
                   <span>Ticket submitted successfully! UKADA Control Room has received your report.</span>
                 </div>
               ) : (
                 <button
                   type="submit"
-                  className="px-5 py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-colors w-full sm:w-auto self-start"
+                  className="px-5 py-2.5 bg-brand hover:bg-brand text-brand-text font-bold text-sm rounded-md shadow-none transition-colors w-full sm:w-auto self-start"
                 >
                   Submit Ticket to Control Room
                 </button>
@@ -1656,12 +1656,12 @@ export const PassengerExperience: React.FC = () => {
             </form>
 
             {/* Direct Contact info for Ukana Dispatch Center */}
-            <div className="p-4 bg-slate-950/60 rounded-xl border border-slate-800/80 flex flex-col gap-2 text-xs text-slate-300">
-              <span className="font-semibold text-white">UKADA Control Center Hotline</span>
-              <p className="text-[11px] text-slate-400">
+            <div className="p-4 bg-surface/60 rounded-md border border-subtle flex flex-col gap-2 text-sm text-ink">
+              <span className="font-semibold text-ink">UKADA Control Center Hotline</span>
+              <p className="text-sm text-secondary">
                 Ukana Cottage Hospital Junction Station, Essien Udim, Akwa Ibom State.
               </p>
-              <div className="flex flex-wrap items-center gap-4 mt-1 font-mono text-amber-400">
+              <div className="flex flex-wrap items-center gap-4 mt-1 font-mono tabular-nums text-late-text">
                 <span>Direct Hotline: +234 803 000 8523</span>
                 <span>WhatsApp: +234 814 000 8524</span>
               </div>
@@ -1672,46 +1672,46 @@ export const PassengerExperience: React.FC = () => {
 
       {/* COMPLETED TRIP RATING & CELEBRATION MODAL */}
       {completedTripToReview && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-slate-900 border border-amber-500/40 rounded-3xl max-w-md w-full p-6 shadow-2xl flex flex-col items-center text-center gap-4 relative animate-in fade-in zoom-in-95 duration-200">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-ink/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-canvas border border-late rounded-md max-w-md w-full p-6 shadow-none flex flex-col items-center text-center gap-4 relative animate-in fade-in zoom-in-95 duration-200">
             {/* Celebration Icon */}
-            <div className="w-16 h-16 rounded-full bg-emerald-500/20 border-2 border-emerald-400 flex items-center justify-center shadow-lg shadow-emerald-500/20">
-              <CheckCircle2 className="w-8 h-8 text-emerald-400" />
+            <div className="w-16 h-16 rounded-md bg-present-bg border border-present flex items-center justify-center shadow-none ">
+              <CheckCircle2 className="w-8 h-8 text-present-text" />
             </div>
 
             <div>
-              <h3 className="text-lg font-extrabold text-white">You Have Arrived Safely!</h3>
-              <p className="text-xs text-slate-400 mt-1">
+              <h3 className="text-lg font-extrabold text-ink">You Have Arrived Safely!</h3>
+              <p className="text-sm text-secondary mt-1">
                 {completedTripToReview.pickupName.split('(')[0]} &rarr; {completedTripToReview.destinationName.split('(')[0]}
               </p>
             </div>
 
             {/* Fare Summary */}
-            <div className="w-full bg-slate-950 p-3.5 rounded-2xl border border-slate-800 flex items-center justify-between">
-              <div className="text-left text-xs">
-                <span className="text-slate-400">Total Fare</span>
-                <div className="font-mono text-xl font-extrabold text-amber-400">
+            <div className="w-full bg-canvas p-3.5 rounded-md border border-subtle flex items-center justify-between">
+              <div className="text-left text-sm">
+                <span className="text-secondary">Total Fare</span>
+                <div className="font-mono tabular-nums text-xl font-extrabold text-late-text">
                   ₦{completedTripToReview.finalFare || completedTripToReview.estimatedFare}
                 </div>
               </div>
-              <span className="px-2.5 py-1 text-[11px] font-bold bg-emerald-500/20 text-emerald-300 rounded-lg border border-emerald-500/30">
+              <span className="px-2.5 py-1 text-sm font-bold bg-present-bg text-present-text rounded-md border border-present">
                 Paid in Cash
               </span>
             </div>
 
             {/* Driver Profile */}
             {completedTripToReview.assignedDriver && (
-              <div className="flex items-center gap-3 w-full bg-slate-950/60 p-3 rounded-xl border border-slate-800 text-left">
+              <div className="flex items-center gap-3 w-full bg-surface/60 p-3 rounded-md border border-subtle text-left">
                 <img
                   src={resolveImageUrl(completedTripToReview.assignedDriver.photoUrl)}
                   alt={completedTripToReview.assignedDriver.fullName}
-                  className="w-12 h-12 rounded-xl object-cover border border-amber-500"
+                  className="w-12 h-12 rounded-full object-cover border border-late"
                 />
                 <div>
-                  <h4 className="text-xs font-bold text-white">
+                  <h4 className="text-sm font-bold text-ink">
                     {completedTripToReview.assignedDriver.fullName}
                   </h4>
-                  <p className="text-[11px] text-slate-400 font-mono">
+                  <p className="text-sm text-secondary font-mono tabular-nums">
                     {completedTripToReview.assignedDriver.vehicleReg} &middot; {completedTripToReview.assignedDriver.driverCode}
                   </p>
                 </div>
@@ -1720,7 +1720,7 @@ export const PassengerExperience: React.FC = () => {
 
             {/* Interactive 5-Star Rating */}
             <div className="flex flex-col items-center gap-1.5 w-full">
-              <span className="text-xs font-bold text-slate-300">Rate your rider</span>
+              <span className="text-sm font-bold text-ink">Rate your rider</span>
               <div className="flex items-center gap-2">
                 {[1, 2, 3, 4, 5].map((star) => (
                   <button
@@ -1731,13 +1731,13 @@ export const PassengerExperience: React.FC = () => {
                   >
                     <Star
                       className={`w-7 h-7 ${
-                        star <= ratingInput ? 'text-amber-400 fill-amber-400' : 'text-slate-700'
+                        star <= ratingInput ? 'text-late-text fill-late' : 'text-secondary'
                       }`}
                     />
                   </button>
                 ))}
               </div>
-              <span className="text-[11px] text-amber-300 font-semibold">
+              <span className="text-sm text-late-text font-semibold">
                 {ratingInput === 5 && 'Outstanding ride!'}
                 {ratingInput === 4 && 'Very good service'}
                 {ratingInput === 3 && 'Average ride'}
@@ -1747,7 +1747,7 @@ export const PassengerExperience: React.FC = () => {
 
             {/* Driver Compliments Chips */}
             <div className="flex flex-col gap-1.5 w-full text-left">
-              <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wide">
+              <span className="text-sm font-bold text-secondary  tracking-wide">
                 Commend your rider:
               </span>
               <div className="flex flex-wrap gap-1.5">
@@ -1764,10 +1764,10 @@ export const PassengerExperience: React.FC = () => {
                           setSelectedCompliments([...selectedCompliments, c]);
                         }
                       }}
-                      className={`text-[11px] px-2.5 py-1 rounded-lg border transition-colors ${
+                      className={`text-sm px-2.5 py-1 rounded-md border transition-colors ${
                         isSelected
-                          ? 'bg-amber-500 text-slate-950 border-amber-500 font-bold'
-                          : 'bg-slate-950 text-slate-300 border-slate-800 hover:border-slate-700'
+                          ? 'bg-brand text-brand-text border-late font-bold'
+                          : 'bg-canvas text-ink border-subtle hover:border-subtle'
                       }`}
                     >
                       {c}
@@ -1778,9 +1778,9 @@ export const PassengerExperience: React.FC = () => {
             </div>
 
             {/* Tip Option */}
-            <div className="flex items-center justify-between w-full bg-slate-950/70 p-2.5 rounded-xl border border-slate-800 text-xs">
-              <span className="text-slate-300 font-semibold flex items-center gap-1.5">
-                <Gift className="w-3.5 h-3.5 text-amber-400" />
+            <div className="flex items-center justify-between w-full bg-surface/70 p-2.5 rounded-md border border-subtle text-sm">
+              <span className="text-ink font-semibold flex items-center gap-1.5">
+                <Gift className="w-4 h-4 text-late-text" />
                 <span>Tip Rider</span>
               </span>
               <div className="flex items-center gap-1.5">
@@ -1789,10 +1789,10 @@ export const PassengerExperience: React.FC = () => {
                     key={amt}
                     type="button"
                     onClick={() => setTipAmount(amt)}
-                    className={`px-2 py-1 text-xs rounded-lg font-mono font-bold border transition-colors ${
+                    className={`px-2 py-1 text-sm rounded-md font-mono tabular-nums font-bold border transition-colors ${
                       tipAmount === amt
-                        ? 'bg-amber-500 text-slate-950 border-amber-500'
-                        : 'bg-slate-900 text-slate-400 border-slate-800'
+                        ? 'bg-brand text-brand-text border-late'
+                        : 'bg-canvas text-secondary border-subtle'
                     }`}
                   >
                     {amt === 0 ? 'No tip' : `₦${amt}`}
@@ -1806,11 +1806,11 @@ export const PassengerExperience: React.FC = () => {
               <button
                 type="button"
                 onClick={handleRateSubmit}
-                className="w-full py-3 bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-extrabold text-xs rounded-xl shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2"
+                className="w-full py-3 bg-brand hover:bg-brand active:scale-[0.98] text-brand-text font-extrabold text-sm rounded-md shadow-none  transition-all flex items-center justify-center gap-2"
               >
                 {ratingSubmitted ? (
                   <>
-                    <CheckCircle2 className="w-4 h-4 text-slate-950" />
+                    <CheckCircle2 className="w-4 h-4 text-brand-text" />
                     <span>Thank You! Rating Recorded</span>
                   </>
                 ) : (
@@ -1821,7 +1821,7 @@ export const PassengerExperience: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setCompletedTripToReview(null)}
-                className="w-full py-2 text-xs text-slate-400 hover:text-white"
+                className="w-full py-2 text-sm text-secondary hover:text-brand"
               >
                 Skip for now
               </button>
@@ -1832,44 +1832,44 @@ export const PassengerExperience: React.FC = () => {
 
       {/* DIGITAL RECEIPT MODAL */}
       {showReceiptModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-6 shadow-2xl flex flex-col gap-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-ink/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-canvas border border-subtle rounded-md max-w-sm w-full p-6 shadow-none flex flex-col gap-4 text-sm">
+            <div className="flex items-center justify-between border-b border-subtle pb-3">
               <UkadaLogo size="sm" subtitle="OFFICIAL RECEIPT" />
-              <button onClick={() => setShowReceiptModal(null)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setShowReceiptModal(null)} className="text-secondary hover:text-brand">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="flex flex-col gap-2 bg-slate-950 p-4 rounded-xl border border-slate-800">
-              <div className="flex justify-between text-slate-400">
+            <div className="flex flex-col gap-2 bg-canvas p-4 rounded-md border border-subtle">
+              <div className="flex justify-between text-secondary">
                 <span>Trip Reference:</span>
-                <span className="font-mono text-white">{showReceiptModal.id}</span>
+                <span className="font-mono tabular-nums text-ink">{showReceiptModal.id}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-secondary">
                 <span>Vehicle Class:</span>
-                <span className="uppercase text-white font-bold">{showReceiptModal.vehicleType}</span>
+                <span className=" text-ink font-bold">{showReceiptModal.vehicleType}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-secondary">
                 <span>Date:</span>
-                <span className="text-white">{new Date(showReceiptModal.createdAt).toLocaleDateString()}</span>
+                <span className="text-ink">{new Date(showReceiptModal.createdAt).toLocaleDateString()}</span>
               </div>
-              <div className="flex justify-between text-slate-400">
+              <div className="flex justify-between text-secondary">
                 <span>Distance:</span>
-                <span className="text-white font-mono">{showReceiptModal.distanceKm} km</span>
+                <span className="text-ink font-mono tabular-nums">{showReceiptModal.distanceKm} km</span>
               </div>
-              <div className="border-t border-slate-800 pt-2 flex justify-between font-bold text-white text-sm">
+              <div className="border-t border-subtle pt-2 flex justify-between font-bold text-ink text-sm">
                 <span>Total Paid (Cash):</span>
-                <span className="font-mono text-amber-400">
+                <span className="font-mono tabular-nums text-late-text">
                   ₦{showReceiptModal.finalFare || showReceiptModal.estimatedFare}
                 </span>
               </div>
             </div>
 
             {showReceiptModal.assignedDriver && (
-              <div className="text-[11px] text-slate-400 bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
+              <div className="text-sm text-secondary bg-canvas p-3 rounded-md border border-subtle flex justify-between items-center">
                 <span>Rider: {showReceiptModal.assignedDriver.fullName}</span>
-                <span className="font-mono bg-slate-800 px-1.5 py-0.5 rounded text-white">
+                <span className="font-mono tabular-nums bg-surface px-1.5 py-0.5 rounded text-ink">
                   {showReceiptModal.assignedDriver.vehicleReg}
                 </span>
               </div>
@@ -1884,9 +1884,9 @@ export const PassengerExperience: React.FC = () => {
                   setTimeout(() => setShowShareToast(null), 2500);
                 }
               }}
-              className="w-full py-2.5 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl transition-colors flex items-center justify-center gap-2"
+              className="w-full py-2.5 bg-brand hover:bg-brand text-brand-text font-bold text-sm rounded-md transition-colors flex items-center justify-center gap-2"
             >
-              <Copy className="w-3.5 h-3.5" />
+              <Copy className="w-4 h-4" />
               <span>Copy Receipt Summary</span>
             </button>
           </div>
@@ -1895,30 +1895,30 @@ export const PassengerExperience: React.FC = () => {
 
       {/* WALLET TOP UP MODAL */}
       {showWalletModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4 text-xs">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-white flex items-center gap-2">
-                <Wallet className="w-4 h-4 text-amber-400" />
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-ink/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-canvas border border-subtle rounded-md max-w-sm w-full p-5 shadow-none flex flex-col gap-4 text-sm">
+            <div className="flex items-center justify-between border-b border-subtle pb-3">
+              <h3 className="text-base font-bold text-ink flex items-center gap-2">
+                <Wallet className="w-4 h-4 text-late-text" />
                 <span>Fund UKADA Wallet</span>
               </h3>
-              <button onClick={() => setShowWalletModal(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setShowWalletModal(false)} className="text-secondary hover:text-brand">
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="flex flex-col gap-2">
-              <label className="text-xs font-semibold text-slate-300">Select Top-Up Amount</label>
+              <label className="text-sm font-semibold text-ink">Select Top-Up Amount</label>
               <div className="grid grid-cols-3 gap-2">
                 {[1000, 2000, 5000].map((amt) => (
                   <button
                     key={amt}
                     type="button"
                     onClick={() => setTopUpAmount(amt)}
-                    className={`py-2 text-xs font-mono font-bold rounded-xl border transition-colors ${
+                    className={`py-2 text-sm font-mono tabular-nums font-bold rounded-md border transition-colors ${
                       topUpAmount === amt
-                        ? 'bg-amber-500 text-slate-950 border-amber-500'
-                        : 'bg-slate-950 text-slate-300 border-slate-800'
+                        ? 'bg-brand text-brand-text border-late'
+                        : 'bg-canvas text-ink border-subtle'
                     }`}
                   >
                     ₦{amt.toLocaleString()}
@@ -1927,19 +1927,19 @@ export const PassengerExperience: React.FC = () => {
               </div>
             </div>
 
-            <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex flex-col gap-1.5 text-slate-400 text-[11px]">
+            <div className="p-3 bg-canvas rounded-md border border-subtle flex flex-col gap-1.5 text-secondary text-sm">
               <span>Payment Channels:</span>
-              <div className="flex items-center gap-2 text-white font-medium">
+              <div className="flex items-center gap-2 text-ink font-medium">
                 <span>&bull; Nigerian Debit Card (Paystack/Flutterwave)</span>
               </div>
-              <div className="flex items-center gap-2 text-white font-medium">
+              <div className="flex items-center gap-2 text-ink font-medium">
                 <span>&bull; Bank USSD (*894# / *737#)</span>
               </div>
             </div>
 
             <button
               onClick={handleFundWallet}
-              className="w-full py-3 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs rounded-xl shadow-md transition-colors"
+              className="w-full py-3 bg-brand hover:bg-brand text-brand-text font-bold text-sm rounded-md shadow-none transition-colors"
             >
               {topUpSuccess ? 'Wallet Funded Successfully!' : `Proceed to Fund ₦${topUpAmount.toLocaleString()}`}
             </button>
@@ -1949,39 +1949,39 @@ export const PassengerExperience: React.FC = () => {
 
       {/* SOS EMERGENCY MODAL */}
       {showSosModal && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-rose-900 rounded-3xl max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4 text-center">
-            <div className="w-14 h-14 rounded-full bg-rose-950/80 border-2 border-rose-500 mx-auto flex items-center justify-center">
-              <AlertTriangle className="w-7 h-7 text-rose-400" />
+        <div role="dialog" aria-modal="true" className="fixed inset-0 z-50 bg-ink/85 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="bg-canvas border border-absent rounded-md max-w-sm w-full p-5 shadow-none flex flex-col gap-4 text-center">
+            <div className="w-14 h-14 rounded-md bg-absent-bg border border-absent mx-auto flex items-center justify-center">
+              <AlertTriangle className="w-7 h-7 text-absent-text" />
             </div>
 
             <div>
-              <h3 className="text-base font-bold text-white">Emergency Hotline (Ukana &amp; Essien Udim)</h3>
-              <p className="text-xs text-slate-300 mt-1">
+              <h3 className="text-base font-bold text-ink">Emergency Hotline (Ukana &amp; Essien Udim)</h3>
+              <p className="text-sm text-ink mt-1">
                 Direct dispatch contacts for local security commands, ambulance, and 24/7 UKADA safety dispatchers.
               </p>
             </div>
 
-            <div className="flex flex-col gap-2.5 text-left text-xs">
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                <span className="font-semibold text-white">Essien Udim Police Division</span>
-                <p className="text-rose-400 font-mono mt-0.5">+234 803 123 0099</p>
+            <div className="flex flex-col gap-2.5 text-left text-sm">
+              <div className="p-3 bg-canvas rounded-md border border-subtle">
+                <span className="font-semibold text-ink">Essien Udim Police Division</span>
+                <p className="text-absent-text font-mono tabular-nums mt-0.5">+234 803 123 0099</p>
               </div>
 
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                <span className="font-semibold text-white">UKADA 24/7 Control Room Emergency Desk</span>
-                <p className="text-amber-400 font-mono mt-0.5">+234 814 999 4400</p>
+              <div className="p-3 bg-canvas rounded-md border border-subtle">
+                <span className="font-semibold text-ink">UKADA 24/7 Control Room Emergency Desk</span>
+                <p className="text-late-text font-mono tabular-nums mt-0.5">+234 814 999 4400</p>
               </div>
 
-              <div className="p-3 bg-slate-950 rounded-xl border border-slate-800">
-                <span className="font-semibold text-white">Ukana Cottage Hospital Ambulance Desk</span>
-                <p className="text-emerald-400 font-mono mt-0.5">+234 802 888 1122</p>
+              <div className="p-3 bg-canvas rounded-md border border-subtle">
+                <span className="font-semibold text-ink">Ukana Cottage Hospital Ambulance Desk</span>
+                <p className="text-present-text font-mono tabular-nums mt-0.5">+234 802 888 1122</p>
               </div>
             </div>
 
             <button
               onClick={() => setShowSosModal(false)}
-              className="w-full py-2.5 bg-slate-800 hover:bg-slate-700 text-white font-semibold text-xs rounded-xl"
+              className="w-full py-2.5 bg-surface hover:bg-surface text-ink font-semibold text-sm rounded-md"
             >
               Close
             </button>

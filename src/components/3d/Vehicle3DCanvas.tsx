@@ -449,7 +449,7 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
   return (
     <div
       ref={containerRef}
-      className={`relative rounded-3xl bg-slate-950 border border-slate-800/90 overflow-hidden select-none shadow-2xl flex flex-col ${
+      className={`relative rounded-md bg-canvas border border-subtle overflow-hidden select-none shadow-none flex flex-col ${
         isFullscreen ? 'fixed inset-4 z-50 h-auto' : className
       }`}
     >
@@ -458,30 +458,30 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
       {/* ================================================================= */}
       <div
         ref={mountRef}
-        className="relative flex-1 w-full overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing bg-[#050811]"
+        className="relative flex-1 w-full overflow-hidden flex items-center justify-center cursor-grab active:cursor-grabbing bg-[#F3F4F6]"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}
       >
         {/* Real 3D Badge Indicator */}
-        <div className="absolute top-4 left-4 z-20 pointer-events-none bg-slate-900/90 backdrop-blur-md px-3 py-1.5 rounded-xl border border-slate-800 text-[11px] text-slate-200 flex items-center gap-2.5 shadow-xl">
+        <div className="absolute top-4 left-4 z-20 pointer-events-none bg-surface/90 backdrop-blur-md px-3 py-1.5 rounded-md border border-subtle text-sm text-ink flex items-center gap-2.5 shadow-none">
           <div className="flex items-center gap-1.5">
-            <Box className="w-3.5 h-3.5 text-amber-400 animate-spin" />
-            <span className="font-bold text-white uppercase tracking-wider">
+            <Box className="w-4 h-4 text-late-text animate-spin" />
+            <span className="font-bold text-ink  tracking-wider">
               Actual 3D WebGL {vehicleType === 'okada' ? 'Motorcycle' : 'Tricycle'}
             </span>
           </div>
-          <span className="text-amber-400 font-mono text-[11px] font-bold border-l border-slate-700 pl-2">
+          <span className="text-late-text font-mono tabular-nums text-sm font-bold border-l border-subtle pl-2">
             {Math.round(currentYawDeg)}° HEADING
           </span>
-          <span className="text-[10px] text-emerald-400 font-mono border-l border-slate-700 pl-2 hidden sm:inline">
+          <span className="text-sm text-present-text font-mono tabular-nums border-l border-subtle pl-2 hidden sm:inline">
             REAL 3D ROTATION: {isAutoSpinning ? `${(spinSpeed * 4.8).toFixed(1)} RPM` : 'PAUSED'}
           </span>
         </div>
 
         {/* Top-Right Drag Hint */}
-        <div className="absolute top-4 right-4 z-20 pointer-events-none hidden sm:flex items-center gap-1.5 bg-slate-900/80 backdrop-blur-md px-2.5 py-1 rounded-xl border border-slate-800 text-[10px] text-slate-400">
-          <Compass className="w-3.5 h-3.5 text-amber-400 animate-pulse" />
+        <div className="absolute top-4 right-4 z-20 pointer-events-none hidden sm:flex items-center gap-1.5 bg-surface/80 backdrop-blur-md px-2.5 py-1 rounded-md border border-subtle text-sm text-secondary">
+          <Compass className="w-4 h-4 text-late-text " />
           <span>Click &amp; drag 360° anywhere to orbit camera</span>
         </div>
 
@@ -507,65 +507,65 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
                     e.stopPropagation();
                     setActiveHotspot(isSelected ? null : hotspot);
                   }}
-                  className={`w-6 h-6 rounded-full flex items-center justify-center shadow-xl transition-all ${
+                  className={`w-5 h-5 rounded-md flex items-center justify-center shadow-none transition-all ${
                     isSelected
-                      ? 'bg-amber-400 text-slate-950 scale-125 ring-4 ring-amber-400/40'
-                      : 'bg-slate-950/90 text-amber-400 border border-amber-400/80 hover:scale-110 hover:bg-amber-500 hover:text-slate-950'
+                      ? 'bg-brand text-brand-text scale-125 ring-4 ring-late'
+                      : 'bg-surface/90 text-late-text border border-late hover:scale-110 hover:bg-brand hover:text-brand-text'
                   }`}
                   title={hotspot.title}
                 >
-                  <Sparkles className="w-3.5 h-3.5 fill-current" />
+                  <Sparkles className="w-4 h-4 fill-current" />
                 </button>
 
                 {/* Tooltip Card */}
                 <div
-                  className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-xl bg-slate-950/95 backdrop-blur-md border border-slate-700/80 shadow-2xl transition-all duration-200 z-30 ${
+                  className={`absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 rounded-md bg-surface/95 backdrop-blur-md border border-subtle shadow-none transition-all duration-200 z-30 ${
                     isSelected
                       ? 'opacity-100 scale-100'
                       : 'opacity-0 scale-95 pointer-events-none group-hover:opacity-100 group-hover:scale-100 group-hover:pointer-events-auto'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1 mb-1">
-                    <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 font-bold border border-amber-500/30">
+                    <span className="text-sm font-mono tabular-nums px-1.5 py-0.5 rounded bg-late-bg text-late-text font-bold border border-late">
                       {hotspot.badge}
                     </span>
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-sm text-secondary font-mono tabular-nums">
                       {Math.round(currentYawDeg)}° 3D Angle
                     </span>
                   </div>
-                  <p className="text-xs font-bold text-white mb-0.5">{hotspot.title}</p>
-                  <p className="text-[11px] text-slate-300 leading-normal">{hotspot.description}</p>
+                  <p className="text-sm font-bold text-ink mb-0.5">{hotspot.title}</p>
+                  <p className="text-sm text-ink leading-normal">{hotspot.description}</p>
                 </div>
               </div>
             );
           })}
 
         {/* Bottom Floating Turntable Controls Bar */}
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur-md px-3.5 py-2 rounded-2xl border border-slate-800/90 shadow-2xl max-w-[94%]">
+        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center gap-2 bg-surface/90 backdrop-blur-md px-3.5 py-2 rounded-md border border-subtle shadow-none max-w-[94%]">
           {/* Auto-Spin Play/Pause */}
           <button
             type="button"
             onClick={() => setIsAutoSpinning((s) => !s)}
-            className={`flex items-center gap-1.5 px-3 py-1 rounded-xl text-xs font-bold transition-all ${
+            className={`flex items-center gap-1.5 px-3 py-1 rounded-md text-sm font-bold transition-all ${
               isAutoSpinning
-                ? 'bg-emerald-500 text-slate-950 shadow font-extrabold'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                ? 'bg-present text-brand-text shadow font-extrabold'
+                : 'bg-surface text-ink hover:bg-surface'
             }`}
             title={isAutoSpinning ? 'Pause 3D Turntable Spin' : 'Start 3D Turntable Spin'}
           >
-            {isAutoSpinning ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5" />}
+            {isAutoSpinning ? <Pause className="w-4 h-4" /> : <Play className="w-4 h-4" />}
             <span>{isAutoSpinning ? 'Spinning: ON' : 'Spinning: OFF'}</span>
           </button>
 
           {/* Speed Toggles */}
-          <div className="flex items-center gap-1 border-l border-slate-700/80 pl-2">
+          <div className="flex items-center gap-1 border-l border-subtle pl-2">
             <button
               type="button"
               onClick={() => setSpinSpeed(0.5)}
-              className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-all ${
+              className={`px-2 py-0.5 rounded text-sm font-mono tabular-nums font-bold transition-all ${
                 spinSpeed === 0.5
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-late-bg text-late-text border border-late'
+                  : 'text-secondary hover:text-brand'
               }`}
             >
               0.5x
@@ -573,10 +573,10 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
             <button
               type="button"
               onClick={() => setSpinSpeed(1)}
-              className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-all ${
+              className={`px-2 py-0.5 rounded text-sm font-mono tabular-nums font-bold transition-all ${
                 spinSpeed === 1
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-late-bg text-late-text border border-late'
+                  : 'text-secondary hover:text-brand'
               }`}
             >
               1.0x
@@ -584,10 +584,10 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
             <button
               type="button"
               onClick={() => setSpinSpeed(1.8)}
-              className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold transition-all ${
+              className={`px-2 py-0.5 rounded text-sm font-mono tabular-nums font-bold transition-all ${
                 spinSpeed === 1.8
-                  ? 'bg-amber-500/20 text-amber-300 border border-amber-500/40'
-                  : 'text-slate-400 hover:text-white'
+                  ? 'bg-late-bg text-late-text border border-late'
+                  : 'text-secondary hover:text-brand'
               }`}
             >
               2.0x
@@ -598,17 +598,17 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
           <button
             type="button"
             onClick={handleToggleSound}
-            className={`flex items-center gap-1 px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all ${
+            className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-sm font-semibold border transition-all ${
               isAudioRunning
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40'
-                : 'bg-slate-800 text-slate-400 hover:text-white border-slate-700'
+                ? 'bg-present-bg text-present-text border-present'
+                : 'bg-surface text-secondary hover:text-brand border-subtle'
             }`}
-            title="Toggle Web Audio engine simulation"
+            aria-label="Toggle Web Audio engine simulation" title="Toggle Web Audio engine simulation"
           >
             {isAudioRunning ? (
-              <Volume2 className="w-3.5 h-3.5 text-emerald-400" />
+              <Volume2 className="w-4 h-4 text-present-text" />
             ) : (
-              <VolumeX className="w-3.5 h-3.5" />
+              <VolumeX className="w-4 h-4" />
             )}
             <span>{isAudioRunning ? 'Engine: ON' : 'Engine: Start'}</span>
           </button>
@@ -617,10 +617,10 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
           <button
             type="button"
             onClick={handleHorn}
-            className="flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-300 border border-amber-500/30 text-xs font-bold active:scale-95 transition-all"
-            title="Honk vehicle horn"
+            className="flex items-center gap-1 px-2.5 py-1 rounded-md bg-late-bg hover:bg-late-bg text-late-text border border-late text-sm font-bold active:scale-95 transition-all"
+            aria-label="Honk vehicle horn" title="Honk vehicle horn"
           >
-            <BellRing className="w-3 h-3 text-amber-400" />
+            <BellRing className="w-4 h-4 text-late-text" />
             <span>Honk!</span>
           </button>
 
@@ -628,43 +628,43 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
           <button
             type="button"
             onClick={() => setShowHotspots((h) => !h)}
-            className={`px-2.5 py-1 rounded-xl text-xs font-semibold border transition-all ${
+            className={`px-2.5 py-1 rounded-md text-sm font-semibold border transition-all ${
               showHotspots
-                ? 'bg-slate-800 text-slate-200 border-slate-700'
-                : 'bg-slate-900 text-slate-500 border-slate-800'
+                ? 'bg-surface text-ink border-subtle'
+                : 'bg-canvas text-secondary border-subtle'
             }`}
           >
             <span>{showHotspots ? 'Pins: ON' : 'Pins: OFF'}</span>
           </button>
 
           {/* Zoom and Fullscreen */}
-          <div className="flex items-center gap-1 border-l border-slate-700/80 pl-2">
+          <div className="flex items-center gap-1 border-l border-subtle pl-2">
             <button
               type="button"
               onClick={() => setZoomLevel((z) => Math.min(1.8, z + 0.2))}
-              className="p-1 rounded text-slate-400 hover:text-white"
-              title="Zoom In"
+              className="p-1 rounded text-secondary hover:text-brand"
+              aria-label="Zoom In" title="Zoom In"
             >
-              <ZoomIn className="w-3.5 h-3.5" />
+              <ZoomIn className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setZoomLevel((z) => Math.max(0.6, z - 0.2))}
-              className="p-1 rounded text-slate-400 hover:text-white"
-              title="Zoom Out"
+              className="p-1 rounded text-secondary hover:text-brand"
+              aria-label="Zoom Out" title="Zoom Out"
             >
-              <ZoomOut className="w-3.5 h-3.5" />
+              <ZoomOut className="w-4 h-4" />
             </button>
             <button
               type="button"
               onClick={() => setIsFullscreen((f) => !f)}
-              className="p-1 rounded text-slate-400 hover:text-white ml-1"
-              title="Toggle Fullscreen"
+              className="p-1 rounded text-secondary hover:text-brand ml-1"
+              aria-label="Toggle Fullscreen" title="Toggle Fullscreen"
             >
               {isFullscreen ? (
-                <Minimize2 className="w-3.5 h-3.5" />
+                <Minimize2 className="w-4 h-4" />
               ) : (
-                <Maximize2 className="w-3.5 h-3.5" />
+                <Maximize2 className="w-4 h-4" />
               )}
             </button>
           </div>
@@ -674,8 +674,8 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
       {/* ================================================================= */}
       {/* QUICK ANGLE PRESET SELECTOR STRIP                                 */}
       {/* ================================================================= */}
-      <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2 bg-slate-900/95 border-t border-slate-800/80 overflow-x-auto">
-        <span className="text-[10px] font-mono text-slate-400 uppercase font-bold shrink-0 hidden sm:inline">
+      <div className="relative z-20 flex items-center justify-between gap-2 px-3 py-2 bg-surface/95 border-t border-subtle overflow-x-auto">
+        <span className="text-sm font-mono tabular-nums text-secondary  font-bold shrink-0 hidden sm:inline">
           3D Perspective Angles:
         </span>
         <div className="flex items-center gap-1.5 w-full justify-between sm:justify-start">
@@ -684,11 +684,11 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
               key={angle}
               type="button"
               onClick={() => handleJumpToAngle(angle)}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-mono font-bold transition-all shrink-0 ${
+              className={`px-2.5 py-1 rounded-md text-sm font-mono tabular-nums font-bold transition-all shrink-0 ${
                 Math.abs(currentYawDeg - angle) < 22.5 ||
                 (angle === 0 && currentYawDeg > 337.5)
-                  ? 'bg-amber-500 text-slate-950 shadow font-extrabold'
-                  : 'bg-slate-950/70 text-slate-400 hover:text-white border border-slate-800'
+                  ? 'bg-brand text-brand-text shadow font-extrabold'
+                  : 'bg-surface/70 text-secondary hover:text-brand border border-subtle'
               }`}
             >
               {angle}°
@@ -700,50 +700,50 @@ export const Vehicle3DCanvas: React.FC<Vehicle3DCanvasProps> = ({
       {/* ================================================================= */}
       {/* BOTTOM SPECIFICATION BAR: Real Nigerian Commercial Specs          */}
       {/* ================================================================= */}
-      <div className="relative z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-slate-950 border-t border-slate-800/80 text-[11px]">
-        <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-slate-900/70 border border-slate-800/60">
-          <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+      <div className="relative z-20 grid grid-cols-2 sm:grid-cols-4 gap-2 p-3 bg-canvas border-t border-subtle text-sm">
+        <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-surface/70 border border-subtle">
+          <CheckCircle2 className="w-4 h-4 text-late-text shrink-0" />
           <div>
-            <p className="font-bold text-white">
+            <p className="font-bold text-ink">
               {vehicleType === 'okada' ? '3D Bajaj BM 150cc' : '3D Bajaj RE 200cc'}
             </p>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-sm text-secondary">
               {vehicleType === 'okada' ? 'Actual 3D Mesh Bike Model' : 'Actual 3D Mesh Keke Model'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-slate-900/70 border border-slate-800/60">
-          <ShieldCheck className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+        <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-surface/70 border border-subtle">
+          <ShieldCheck className="w-4 h-4 text-present-text shrink-0" />
           <div>
-            <p className="font-bold text-white">
+            <p className="font-bold text-ink">
               {vehicleType === 'okada' ? 'Safety Crash Guard' : 'All-Weather Canopy'}
             </p>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-sm text-secondary">
               {vehicleType === 'okada' ? 'Reflective Warning Stripes' : 'Waterproof Rain Curtains'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-slate-900/70 border border-slate-800/60">
-          <CheckCircle2 className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+        <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-surface/70 border border-subtle">
+          <CheckCircle2 className="w-4 h-4 text-brand shrink-0" />
           <div>
-            <p className="font-bold text-white">
+            <p className="font-bold text-ink">
               {vehicleType === 'okada' ? 'Extended Cargo Rack' : '3-Passenger Cabin'}
             </p>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-sm text-secondary">
               {vehicleType === 'okada' ? 'Welded Steel Luggage Base' : 'Comfortable Padded Bench'}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-2 py-1 rounded-lg bg-slate-900/70 border border-slate-800/60">
-          <CheckCircle2 className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+        <div className="flex items-center gap-2 px-2 py-1 rounded-md bg-surface/70 border border-subtle">
+          <CheckCircle2 className="w-4 h-4 text-late-text shrink-0" />
           <div>
-            <p className="font-bold text-white">
+            <p className="font-bold text-ink">
               {vehicleType === 'okada' ? 'State Verified Plate' : 'Akwa Ibom Livery'}
             </p>
-            <p className="text-[10px] text-slate-400">
+            <p className="text-sm text-secondary">
               {vehicleType === 'okada' ? 'Union Certified Carrier' : 'Official Green Transit Stripe'}
             </p>
           </div>

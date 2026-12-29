@@ -132,13 +132,13 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
 
       el.innerHTML = `
         <div class="relative flex items-center justify-center">
-          ${isOnline && !isPhoneOnly ? '<span class="absolute w-8 h-8 rounded-full bg-emerald-500/30 animate-ping"></span>' : ''}
-          <div class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-bold text-white shadow-lg border-2 border-slate-900 ${
-            isPhoneOnly ? 'bg-blue-600' : isOkada ? 'bg-amber-500' : 'bg-emerald-500'
+          ${isOnline && !isPhoneOnly ? '<span class="absolute w-8 h-8 rounded-full bg-present-bg "></span>' : ''}
+          <div class="w-7 h-7 rounded-full flex items-center justify-center text-sm font-bold text-ink shadow-none border border-subtle ${
+            isPhoneOnly ? 'bg-brand' : isOkada ? 'bg-brand' : 'bg-present'
           } ${isOnline ? 'opacity-100' : 'opacity-40'}">
-            ${isPhoneOnly ? '☎' : isOkada ? '🏍' : '🛺'}
+            ${isPhoneOnly ? 'Phone' : isOkada ? '' : ''}
           </div>
-          <div class="absolute -bottom-4 bg-slate-950/90 text-[9px] font-mono font-bold text-slate-200 px-1 py-0.2 rounded border border-slate-800 whitespace-nowrap shadow-sm">
+          <div class="absolute -bottom-4 bg-surface/90 text-sm font-mono tabular-nums font-bold text-ink px-1 py-0.2 rounded border border-subtle whitespace-nowrap shadow-sm">
             ${driver.driverCode}
           </div>
         </div>
@@ -148,10 +148,10 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
         .setLngLat([driver.currentLng, driver.currentLat])
         .setPopup(
           new maplibregl.Popup({ offset: 25 }).setHTML(`
-            <div class="p-2 text-xs bg-slate-900 text-white rounded-lg">
-              <p class="font-bold text-amber-400">${driver.fullName} (${driver.driverCode})</p>
-              <p class="text-slate-300 text-[11px]">${driver.vehicleModel} &middot; ${driver.vehicleReg}</p>
-              <p class="text-[10px] text-slate-400 mt-1 capitalize">Mode: ${isPhoneOnly ? 'Phone-Only (Basic Phone)' : 'App Live GPS'} &middot; Status: ${driver.availability}</p>
+            <div class="p-2 text-sm bg-canvas text-ink rounded-md">
+              <p class="font-bold text-late-text">${driver.fullName} (${driver.driverCode})</p>
+              <p class="text-ink text-sm">${driver.vehicleModel} &middot; ${driver.vehicleReg}</p>
+              <p class="text-sm text-secondary mt-1 capitalize">Mode: ${isPhoneOnly ? 'Phone-Only (Basic Phone)' : 'App Live GPS'} &middot; Status: ${driver.availability}</p>
             </div>
           `)
         )
@@ -165,8 +165,8 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
       const el = document.createElement('div');
       el.className = 'cursor-pointer hover:scale-125 transition-transform';
       el.innerHTML = `
-        <div class="w-4 h-4 rounded-full bg-slate-800 border-2 border-amber-400 shadow-md flex items-center justify-center">
-          <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        <div class="w-4 h-4 rounded-md bg-surface border border-late shadow-none flex items-center justify-center">
+          <span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
         </div>
       `;
 
@@ -178,9 +178,9 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
         .setLngLat([landmark.lng, landmark.lat])
         .setPopup(
           new maplibregl.Popup({ offset: 15 }).setHTML(`
-            <div class="p-2 text-xs bg-slate-900 text-white rounded-lg">
-              <p class="font-bold text-white">${landmark.name}</p>
-              <p class="text-[10px] text-slate-400">${landmark.area}</p>
+            <div class="p-2 text-sm bg-canvas text-ink rounded-md">
+              <p class="font-bold text-ink">${landmark.name}</p>
+              <p class="text-sm text-secondary">${landmark.area}</p>
             </div>
           `)
         )
@@ -194,7 +194,7 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
       // Pickup Pin
       const pickupEl = document.createElement('div');
       pickupEl.innerHTML = `
-        <div class="w-8 h-8 rounded-full bg-emerald-500 border-2 border-white flex items-center justify-center text-xs font-bold text-slate-950 shadow-xl">
+        <div class="w-8 h-8 rounded-full bg-present border border-subtle flex items-center justify-center text-sm font-bold text-brand-text shadow-none">
           P
         </div>
       `;
@@ -206,7 +206,7 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
       // Destination Pin
       const destEl = document.createElement('div');
       destEl.innerHTML = `
-        <div class="w-8 h-8 rounded-full bg-rose-500 border-2 border-white flex items-center justify-center text-xs font-bold text-white shadow-xl">
+        <div class="w-8 h-8 rounded-full bg-absent border border-subtle flex items-center justify-center text-sm font-bold text-ink shadow-none">
           D
         </div>
       `;
@@ -238,7 +238,7 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
           landmarks={landmarks}
           className="h-full w-full"
         />
-        <div className="absolute top-3 left-3 z-30 bg-slate-950/90 border border-slate-800 rounded-lg px-2.5 py-1 text-[11px] text-slate-400">
+        <div className="absolute top-3 left-3 z-30 bg-surface/90 border border-subtle rounded-md px-2.5 py-1 text-sm text-secondary">
           Operational Vector Layer (Ukana Corridor)
         </div>
       </div>
@@ -246,14 +246,14 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
   }
 
   return (
-    <div className={`relative rounded-3xl overflow-hidden border border-slate-800 shadow-2xl bg-slate-950 ${className}`}>
+    <div className={`relative rounded-md overflow-hidden border border-subtle shadow-none bg-canvas ${className}`}>
       {/* Map Header Status Tag */}
-      <div className="absolute top-3 left-3 z-20 flex items-center gap-2 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3 py-1.5 shadow-lg">
-        <div className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-        <span className="text-xs font-bold text-white tracking-wide">
+      <div className="absolute top-3 left-3 z-20 flex items-center gap-2 bg-surface/90 backdrop-blur-md border border-subtle rounded-md px-3 py-1.5 shadow-none">
+        <div className="w-2 h-2 rounded-full bg-present " />
+        <span className="text-sm font-bold text-ink tracking-wide">
           MapLibre Live Telemetry
         </span>
-        <span className="text-[10px] font-mono text-slate-400 border-l border-slate-700 pl-2">
+        <span className="text-sm font-mono tabular-nums text-secondary border-l border-subtle pl-2">
           Akwa Ibom &middot; Ukana Corridor
         </span>
       </div>
@@ -262,8 +262,8 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
       <div className="absolute top-3 right-14 z-20">
         <button
           onClick={handleRecenter}
-          className="w-8 h-8 rounded-lg bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-amber-400 flex items-center justify-center shadow-lg transition-colors"
-          title="Recenter on Ukana Central"
+          className="w-8 h-8 rounded-full bg-surface/90 hover:bg-surface border border-subtle text-late-text flex items-center justify-center shadow-none transition-colors"
+          aria-label="Recenter on Ukana Central" title="Recenter on Ukana Central"
         >
           <Compass className="w-4 h-4" />
         </button>
@@ -273,17 +273,17 @@ export const MapLibreFleetMap: React.FC<MapLibreFleetMapProps> = ({
       <div ref={mapContainerRef} className="w-full h-full" />
 
       {/* Map Legend */}
-      <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-3 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-xl px-3.5 py-2 text-[11px] text-slate-300 shadow-lg">
+      <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-3 bg-surface/90 backdrop-blur-md border border-subtle rounded-md px-3.5 py-2 text-sm text-ink shadow-none">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+          <span className="w-2.5 h-2.5 rounded-full bg-brand" />
           <span>Okada (Live GPS)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+          <span className="w-2.5 h-2.5 rounded-full bg-present" />
           <span>Keke (Live GPS)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+          <span className="w-2.5 h-2.5 rounded-full bg-brand" />
           <span>Phone-Only Stand (Basic Phone)</span>
         </div>
       </div>

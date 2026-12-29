@@ -7,7 +7,6 @@ import { AdminControlDashboard } from './components/admin/AdminControlDashboard'
 import { LiveSimulationSplitView } from './components/simulator/LiveSimulationSplitView';
 import { DriverJobDetails } from './components/driver/DriverJobDetails';
 import { InAppCallModal } from './components/calling/InAppCallModal';
-import { LoadingOverlay } from './components/common/LoadingOverlay';
 import { UkadaLogo } from './components/common/UkadaLogo';
 import {
   Navigation,
@@ -31,40 +30,37 @@ const NAV_LINKS = [
 
 const MainShell: React.FC = () => {
   const { activeView, setActiveView } = useUkada();
-  const [isLoading, setIsLoading] = React.useState(false);
 
   const handleNavClick = (view: typeof NAV_LINKS[number]['id']) => {
     if (activeView === view) return;
-    setIsLoading(true);
     setActiveView(view);
-    setTimeout(() => setIsLoading(false), 500); // Simulate smooth transition
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col font-sans pb-16 md:pb-0">
-      {isLoading && <LoadingOverlay />}
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans pb-16 md:pb-0">
       {/* Top Bar */}
-      <nav className="sticky top-0 z-40 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
+      <nav className="sticky top-0 z-40 bg-surface/95 backdrop-blur-md border-b border-subtle px-4 py-2.5">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <UkadaLogo
             size="md"
-            subtitle="MOBILITY TECH"
+            
             onClick={() => handleNavClick('home')}
             className="shrink-0"
           />
 
           {/* Desktop Nav Links */}
-          <div className="hidden md:flex items-center gap-6 text-xs font-semibold text-slate-400">
+          <div className="hidden md:flex items-center gap-6 text-sm font-semibold text-secondary">
             {NAV_LINKS.map((link) => (
               <button
                 key={link.id}
                 onClick={() => handleNavClick(link.id)}
-                className={`hover:text-white transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
-                  activeView === link.id ? 'text-amber-400 font-bold' : ''
+                aria-current={activeView === link.id ? 'page' : undefined}
+                className={`hover:text-brand transition-colors whitespace-nowrap shrink-0 flex items-center gap-1.5 ${
+                  activeView === link.id ? 'text-brand font-bold' : ''
                 }`}
               >
-                <link.icon className="w-3.5 h-3.5" />
-                <span>{link.label === 'Home' ? 'Platform 3D' : link.label === 'Sim' ? 'Live Simulator' : `${link.label} App`}</span>
+                <link.icon className="w-4 h-4" />
+                <span>{link.label === 'Sim' ? 'Simulator' : link.label}</span>
               </button>
             ))}
           </div>
@@ -74,15 +70,15 @@ const MainShell: React.FC = () => {
             {activeView === 'home' ? (
               <button
                 onClick={() => handleNavClick('passenger')}
-                className="px-3.5 py-1.5 text-xs font-bold text-slate-950 bg-amber-400 hover:bg-amber-300 rounded-lg shadow-sm transition-colors whitespace-nowrap flex items-center gap-1.5"
+                className="px-3.5 py-1.5 text-sm font-bold text-brand-text bg-brand hover:bg-brand rounded-md shadow-sm transition-colors whitespace-nowrap flex items-center gap-1.5"
               >
                 <span>Book a Ride</span>
-                <ArrowRight className="w-3.5 h-3.5" />
+                <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
                 onClick={() => handleNavClick('home')}
-                className="px-3 py-1.5 text-xs font-semibold text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg shadow-sm transition-colors whitespace-nowrap"
+                className="px-3 py-1.5 text-sm font-semibold text-ink bg-surface hover:bg-surface border border-subtle rounded-md shadow-sm transition-colors whitespace-nowrap"
               >
                 &larr; Back
               </button>
@@ -102,17 +98,18 @@ const MainShell: React.FC = () => {
       </div>
 
       {/* Mobile Bottom Navigation Bar */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950 border-t border-slate-800 flex justify-around p-2">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 bg-canvas border-t border-subtle flex justify-around p-2">
         {NAV_LINKS.map((link) => (
           <button
             key={link.id}
             onClick={() => handleNavClick(link.id)}
-            className={`flex flex-col items-center gap-1 p-2 rounded-lg transition-colors ${
-              activeView === link.id ? 'text-amber-400' : 'text-slate-500'
+            aria-current={activeView === link.id ? 'page' : undefined}
+            className={`flex flex-col items-center gap-1 p-2 rounded-md transition-colors ${
+              activeView === link.id ? 'text-brand' : 'text-secondary'
             }`}
           >
             <link.icon className="w-5 h-5" />
-            <span className="text-[10px] font-medium">{link.label}</span>
+            <span className="text-sm font-medium">{link.label}</span>
           </button>
         ))}
       </div>
@@ -121,14 +118,14 @@ const MainShell: React.FC = () => {
       <InAppCallModal />
 
       {/* Quiet Footer (Hidden on mobile to make space for bottom nav) */}
-      <footer className="hidden md:block bg-slate-950 border-t border-slate-800/80 py-6 px-6 text-xs text-slate-500">
+      <footer className="hidden md:block bg-canvas border-t border-subtle py-6 px-6 text-sm text-secondary">
         <div className="max-w-7xl mx-auto flex items-center justify-between gap-4">
           <UkadaLogo
             size="sm"
-            subtitle="COMMERCIAL OKADA & KEKE TRANSIT"
+            
             onClick={() => setActiveView('home')}
           />
-          <span className="text-slate-400 font-medium">UKADA Ride &copy; 2026</span>
+          <span className="flex gap-4"><button onClick={() => handleNavClick('passenger')} className="hover:text-brand">Help</button><button onClick={() => setActiveView('driver-job')} className="hover:text-brand">Drive</button><span>UKADA Ride &copy; 2026</span></span>
         </div>
       </footer>
     </div>

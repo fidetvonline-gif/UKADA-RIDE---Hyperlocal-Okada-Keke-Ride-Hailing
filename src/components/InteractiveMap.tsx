@@ -124,19 +124,19 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-2xl bg-slate-900 border border-slate-800 shadow-inner select-none ${className}`}
+      className={`relative overflow-hidden rounded-md bg-canvas border border-subtle shadow-inner select-none ${className}`}
       onMouseDown={handleMouseDown}
       onMouseMove={handleMouseMove}
       onMouseUp={handleMouseUp}
       onMouseLeave={handleMouseUp}
     >
       {/* Map Header / Location badge */}
-      <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2 bg-slate-900/90 backdrop-blur-md border border-slate-700/80 rounded-xl px-3 py-1.5 shadow-md">
-        <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse" />
-        <span className="text-xs font-bold text-white tracking-wide">
+      <div className="absolute top-3 left-3 z-20 flex flex-wrap items-center gap-2 bg-surface/90 backdrop-blur-md border border-subtle rounded-md px-3 py-1.5 shadow-none">
+        <div className="w-2.5 h-2.5 rounded-full bg-present " />
+        <span className="text-sm font-bold text-ink tracking-wide">
           Ukana - Ikot Ekpene Corridor
         </span>
-        <span className="text-[10px] font-mono font-bold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded border border-emerald-500/30">
+        <span className="text-sm font-mono tabular-nums font-bold text-present-text bg-present-bg px-2 py-0.5 rounded border border-present">
           Free Live Telemetry &middot; Always Open
         </span>
       </div>
@@ -145,24 +145,24 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       <div className="absolute top-3 right-3 z-20 flex flex-col gap-1.5">
         <button
           onClick={() => setZoom((z) => Math.min(2.5, z + 0.25))}
-          className="w-8 h-8 rounded-lg bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-700 flex items-center justify-center font-bold text-sm shadow-md transition-colors"
-          title="Zoom In"
+          className="w-8 h-8 rounded-full bg-surface/90 text-ink hover:bg-surface border border-subtle flex items-center justify-center font-bold text-sm shadow-none transition-colors"
+          aria-label="Zoom In" title="Zoom In"
         >
           +
         </button>
         <button
           onClick={() => setZoom((z) => Math.max(0.75, z - 0.25))}
-          className="w-8 h-8 rounded-lg bg-slate-800/90 text-slate-200 hover:bg-slate-700 border border-slate-700 flex items-center justify-center font-bold text-sm shadow-md transition-colors"
-          title="Zoom Out"
+          className="w-8 h-8 rounded-full bg-surface/90 text-ink hover:bg-surface border border-subtle flex items-center justify-center font-bold text-sm shadow-none transition-colors"
+          aria-label="Zoom Out" title="Zoom Out"
         >
           -
         </button>
         <button
           onClick={resetView}
-          className="w-8 h-8 rounded-lg bg-slate-800/90 text-slate-300 hover:bg-slate-700 border border-slate-700 flex items-center justify-center text-xs shadow-md transition-colors"
-          title="Center Corridor"
+          className="w-8 h-8 rounded-full bg-surface/90 text-ink hover:bg-surface border border-subtle flex items-center justify-center text-sm shadow-none transition-colors"
+          aria-label="Center Corridor" title="Center Corridor"
         >
-          <Compass className="w-4 h-4 text-amber-400" />
+          <Compass className="w-4 h-4 text-late-text" />
         </button>
       </div>
 
@@ -181,17 +181,17 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           xmlns="http://www.w3.org/2000/svg"
         >
           {/* Base Background Grid & Land Terrain */}
-          <rect width="800" height="600" fill="#090d16" />
+          <rect width="800" height="600" fill="#F3F4F6" />
 
           {/* Tropical vegetation patches (Green belts of Akwa Ibom) */}
           <path
             d="M50 80 Q120 40 240 70 T400 90 T600 40 L650 120 L450 160 L180 180 Z"
-            fill="#0f291e"
+            fill="#D1FAE5"
             opacity="0.35"
           />
           <path
             d="M30 450 Q180 430 350 470 T650 490 L750 580 L200 580 Z"
-            fill="#0f291e"
+            fill="#D1FAE5"
             opacity="0.3"
           />
 
@@ -201,13 +201,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             cx="440"
             cy="110"
             r="95"
-            fill="#3b82f6"
+            fill="#1D4ED8"
             fillOpacity="0.05"
-            stroke="#3b82f6"
+            stroke="#1D4ED8"
             strokeOpacity="0.25"
             strokeDasharray="4 4"
           />
-          <text x="440" y="30" fill="#60a5fa" fontSize="10" opacity="0.6" textAnchor="middle" fontWeight="500">
+          <text x="440" y="30" fill="#1D4ED8" fontSize="10" opacity="0.6" textAnchor="middle" fontWeight="500">
             Ukana Central Zone (Poly Campus)
           </text>
 
@@ -216,13 +216,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             cx="630"
             cy="460"
             r="120"
-            fill="#f59e0b"
+            fill="#1D4ED8"
             fillOpacity="0.04"
-            stroke="#f59e0b"
+            stroke="#1D4ED8"
             strokeOpacity="0.25"
             strokeDasharray="4 4"
           />
-          <text x="630" y="590" fill="#fbbf24" fontSize="10" opacity="0.6" textAnchor="middle" fontWeight="500">
+          <text x="630" y="590" fill="#1D4ED8" fontSize="10" opacity="0.6" textAnchor="middle" fontWeight="500">
             Ikot Ekpene Urban Zone (Raffia City)
           </text>
 
@@ -231,13 +231,13 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
             cx="280"
             cy="240"
             r="105"
-            fill="#10b981"
+            fill="#059669"
             fillOpacity="0.04"
-            stroke="#10b981"
+            stroke="#059669"
             strokeOpacity="0.25"
             strokeDasharray="4 4"
           />
-          <text x="280" y="145" fill="#34d399" fontSize="10" opacity="0.6" textAnchor="middle" fontWeight="500">
+          <text x="280" y="145" fill="#059669" fontSize="10" opacity="0.6" textAnchor="middle" fontWeight="500">
             Essien Udim LGA Corridor
           </text>
 
@@ -245,14 +245,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {/* Primary Arterial: Ikot Ekpene - Aba / Umuahia Expressway */}
           <path
             d="M 680 580 L 630 460 L 520 330 L 410 200 L 320 120 L 100 60"
-            stroke="#1e293b"
+            stroke="#111827"
             strokeWidth="14"
             fill="none"
             strokeLinecap="round"
           />
           <path
             d="M 680 580 L 630 460 L 520 330 L 410 200 L 320 120 L 100 60"
-            stroke="#334155"
+            stroke="#4B5563"
             strokeWidth="8"
             fill="none"
             strokeLinecap="round"
@@ -260,7 +260,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {/* Road center dash */}
           <path
             d="M 680 580 L 630 460 L 520 330 L 410 200 L 320 120 L 100 60"
-            stroke="#64748b"
+            stroke="#4B5563"
             strokeWidth="1.5"
             strokeDasharray="6 6"
             fill="none"
@@ -269,14 +269,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {/* Ukana Poly Access Road (Branch to Federal Poly) */}
           <path
             d="M 520 330 L 460 210 L 440 100 L 465 70"
-            stroke="#334155"
+            stroke="#4B5563"
             strokeWidth="7"
             fill="none"
             strokeLinecap="round"
           />
           <path
             d="M 520 330 L 460 210 L 440 100 L 465 70"
-            stroke="#475569"
+            stroke="#4B5563"
             strokeWidth="4"
             fill="none"
             strokeLinecap="round"
@@ -285,7 +285,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {/* Essien Udim Secretariat Link */}
           <path
             d="M 410 200 L 280 240 L 210 290 L 140 370"
-            stroke="#334155"
+            stroke="#4B5563"
             strokeWidth="6"
             fill="none"
             strokeLinecap="round"
@@ -294,16 +294,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {/* Ikot Ekpene Ring & Plaza bypass */}
           <path
             d="M 630 460 L 670 470 L 690 520 L 640 550"
-            stroke="#334155"
+            stroke="#4B5563"
             strokeWidth="5"
             fill="none"
           />
 
           {/* Road Labels */}
-          <text x="360" y="160" fill="#94a3b8" fontSize="9" opacity="0.75" transform="rotate(-36 360,160)">
+          <text x="360" y="160" fill="#4B5563" fontSize="9" opacity="0.75" transform="rotate(-36 360,160)">
             Ikot Ekpene - Ukana Expressway
           </text>
-          <text x="475" y="180" fill="#94a3b8" fontSize="8" opacity="0.7" transform="rotate(-65 475,180)">
+          <text x="475" y="180" fill="#4B5563" fontSize="8" opacity="0.7" transform="rotate(-65 475,180)">
             Polytechnic Campus Way
           </text>
 
@@ -319,7 +319,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   y1={p.y}
                   x2={d.x}
                   y2={d.y}
-                  stroke={activeTrip.vehicleType === 'okada' ? '#f59e0b' : '#10b981'}
+                  stroke={activeTrip.vehicleType === 'okada' ? '#1D4ED8' : '#059669'}
                   strokeWidth="8"
                   strokeOpacity="0.3"
                   strokeLinecap="round"
@@ -330,7 +330,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   y1={p.y}
                   x2={d.x}
                   y2={d.y}
-                  stroke={activeTrip.vehicleType === 'okada' ? '#fbbf24' : '#34d399'}
+                  stroke={activeTrip.vehicleType === 'okada' ? '#1D4ED8' : '#059669'}
                   strokeWidth="4"
                   strokeDasharray="6 4"
                   strokeLinecap="round"
@@ -353,14 +353,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   cx={pos.x}
                   cy={pos.y}
                   r={isSelected ? 6 : 4}
-                  fill={isSelected ? '#38bdf8' : '#64748b'}
-                  stroke="#ffffff"
+                  fill={isSelected ? '#1D4ED8' : '#4B5563'}
+                  stroke="#FFFFFF"
                   strokeWidth={isSelected ? 2 : 1}
                 />
                 <text
                   x={pos.x}
                   y={pos.y - 7}
-                  fill={isSelected ? '#38bdf8' : '#cbd5e1'}
+                  fill={isSelected ? '#1D4ED8' : '#D1D5DB'}
                   fontSize={isSelected ? '10' : '8'}
                   fontWeight={isSelected ? 'bold' : 'normal'}
                   textAnchor="middle"
@@ -380,16 +380,16 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
               <g key={`trip-markers-${activeTrip.id}`}>
                 {/* Pickup Pin */}
                 <g transform={`translate(${pPos.x}, ${pPos.y})`}>
-                  <circle r="14" fill="#10b981" fillOpacity="0.2" className="animate-ping" />
-                  <circle r="9" fill="#10b981" stroke="#ffffff" strokeWidth="2" />
-                  <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="bold">
+                  <circle r="14" fill="#059669" fillOpacity="0.2" className="" />
+                  <circle r="9" fill="#059669" stroke="#FFFFFF" strokeWidth="2" />
+                  <text y="3.5" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="bold">
                     P
                   </text>
                 </g>
                 {/* Destination Pin */}
                 <g transform={`translate(${dPos.x}, ${dPos.y})`}>
-                  <circle r="9" fill="#ef4444" stroke="#ffffff" strokeWidth="2" />
-                  <text y="3.5" textAnchor="middle" fill="#ffffff" fontSize="9" fontWeight="bold">
+                  <circle r="9" fill="#DC2626" stroke="#FFFFFF" strokeWidth="2" />
+                  <text y="3.5" textAnchor="middle" fill="#FFFFFF" fontSize="9" fontWeight="bold">
                     D
                   </text>
                 </g>
@@ -411,7 +411,7 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                 <g key={`fleet-driver-${drv.id || idx}`} transform={`translate(${pos.x}, ${pos.y})`}>
                   {/* Status aura */}
                   {isOnline && !isPhoneOnly && (
-                    <circle r="10" fill="#22c55e" fillOpacity="0.2" className="animate-pulse" />
+                    <circle r="10" fill="#059669" fillOpacity="0.2" className="" />
                   )}
 
                   {/* Marker Body */}
@@ -419,12 +419,12 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                     r="8"
                     fill={
                       isPhoneOnly
-                        ? '#3b82f6'
+                        ? '#1D4ED8'
                         : drv.vehicleType === 'okada'
-                        ? '#f59e0b'
-                        : '#10b981'
+                        ? '#1D4ED8'
+                        : '#059669'
                     }
-                    stroke="#ffffff"
+                    stroke="#FFFFFF"
                     strokeWidth="1.5"
                     opacity={isOnline ? 1 : 0.45}
                   />
@@ -433,22 +433,22 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
                   <text
                     y="3"
                     textAnchor="middle"
-                    fill="#ffffff"
+                    fill="#FFFFFF"
                     fontSize="7"
                     fontWeight="bold"
                     className="select-none"
                   >
-                    {isPhoneOnly ? '☎' : drv.vehicleType === 'okada' ? 'OK' : 'KK'}
+                    {isPhoneOnly ? 'Phone' : drv.vehicleType === 'okada' ? 'OK' : 'KK'}
                   </text>
 
                   {/* Driver Code Tooltip */}
                   <text
                     y="16"
                     textAnchor="middle"
-                    fill="#94a3b8"
+                    fill="#4B5563"
                     fontSize="7"
                     fontWeight="500"
-                    className="select-none font-mono"
+                    className="select-none font-mono tabular-nums"
                   >
                     {drv.driverCode}
                   </text>
@@ -459,14 +459,14 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
           {/* Active Moving Vehicle Marker */}
           {currentVehiclePos && (
             <g key={`active-vehicle-${activeTrip?.id || 'moving'}`} transform={`translate(${currentVehiclePos.x}, ${currentVehiclePos.y})`}>
-              <circle r="18" fill="#f59e0b" fillOpacity="0.25" className="animate-ping" />
-              <circle r="12" fill="#fbbf24" stroke="#ffffff" strokeWidth="2.5" className="shadow-lg" />
-              <text y="4" textAnchor="middle" fill="#090d16" fontSize="8" fontWeight="bold">
-                {activeTrip?.vehicleType === 'okada' ? '🏍' : '🛺'}
+              <circle r="18" fill="#1D4ED8" fillOpacity="0.25" className="" />
+              <circle r="12" fill="#1D4ED8" stroke="#FFFFFF" strokeWidth="2.5" className="shadow-none" />
+              <text y="4" textAnchor="middle" fill="#F3F4F6" fontSize="8" fontWeight="bold">
+                {activeTrip?.vehicleType === 'okada' ? '' : ''}
               </text>
               {/* Floating label */}
-              <rect x="-35" y="-24" width="70" height="15" rx="3" fill="#0f172a" opacity="0.9" />
-              <text x="0" y="-14" fill="#fbbf24" fontSize="8" textAnchor="middle" fontWeight="bold">
+              <rect x="-35" y="-24" width="70" height="15" rx="3" fill="#F3F4F6" opacity="0.9" />
+              <text x="0" y="-14" fill="#1D4ED8" fontSize="8" textAnchor="middle" fontWeight="bold">
                 {activeTrip?.assignedDriver?.driverCode || 'DRIVER'}
               </text>
             </g>
@@ -475,21 +475,21 @@ export const InteractiveMap: React.FC<InteractiveMapProps> = ({
       </div>
 
       {/* Map Legend */}
-      <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-3 bg-slate-900/90 backdrop-blur-md border border-slate-800 rounded-lg px-3 py-1.5 text-[11px] text-slate-300 shadow-md">
+      <div className="absolute bottom-3 left-3 z-20 flex flex-wrap items-center gap-3 bg-surface/90 backdrop-blur-md border border-subtle rounded-md px-3 py-1.5 text-sm text-ink shadow-none">
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-amber-500" />
+          <span className="w-2.5 h-2.5 rounded-full bg-brand" />
           <span>Okada (Bike)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+          <span className="w-2.5 h-2.5 rounded-full bg-present" />
           <span>Keke (Tricycle)</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2.5 h-2.5 rounded-full bg-blue-500" />
+          <span className="w-2.5 h-2.5 rounded-full bg-brand" />
           <span>Phone-only Driver</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="w-2 h-2 rounded-full bg-green-400" />
+          <span className="w-2 h-2 rounded-full bg-present" />
           <span>Live GPS</span>
         </div>
       </div>
