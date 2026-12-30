@@ -1,9 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import type { Place } from '../lib/logic.mjs';
+import { routeGeoJSON, type Place } from '../lib/logic.mjs';
 
 export interface MapPoint extends Place { kind: 'pickup' | 'destination' | 'stop' | 'driver' }
 
 const COLORS: Record<string, string> = { pickup: '#059669', destination: '#DC2626', stop: '#D97706', driver: '#1D4ED8' };
+const EMPTY_ROUTE = { type: 'FeatureCollection', features: [] };
+
+/** Push the current route into the map source and keep its layers on top of
+ *  the raster tiles. Safe to call before style load: defers to style.load. */
+function drawRoute(map: any, points: MapPoint[]) {
+  const apply = () => {
+    const src = map.getSource?.('route');
+    if (!src) return;
+    src.setData(routeGeoJSON(points));
+    // Re-assert layer order above the OSM raster layer.
+    if (map.getLayer?.('route-casing')) map.moveLayer('route-casing');
+    if (map.getLayer?.('route-line')) map.moveLayer('route-line');
+  };
+  if (map.isStyleLoaded?.()) apply();
+  else map.once?.('style.load', apply);
+}
 
 /** MapLibre + OpenStreetMap raster tiles (free, no key). Falls back to a place list. */
 export default function Map({ points, height = 320, onPick, pickMode }: {
@@ -14,6 +30,7 @@ export default function Map({ points, height = 320, onPick, pickMode }: {
   const mapRef = useRef<any>(null);
   const markersRef = useRef<any[]>([]);
   const pickRef = useRef(onPick); pickRef.current = onPick;
+  const pointsRef = useRef(points); pointsRef.current = points;
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
   const key = points.map((p) => `${p.kind}:${p.lat.toFixed(5)},${p.lng.toFixed(5)}`).join('|');
@@ -29,13 +46,32 @@ export default function Map({ points, height = 320, onPick, pickMode }: {
           container: boxRef.current,
           style: {
             version: 8,
-            sources: { osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' } },
-            layers: [{ id: 'osm', type: 'raster', source: 'osm' }],
+            sources: {
+              osm: { type: 'raster', tiles: ['https://tile.openstreetmap.org/{z}/{x}/{y}.png'], tileSize: 256, attribution: '© OpenStreetMap contributors' },
+              // Route source + layers live in the initial style, above the
+              // raster layer, so they exist the moment the style loads —
+              // no addSource/addLayer timing race after load.
+              route: { type: 'geojson', data: EMPTY_ROUTE },
+            },
+            layers: [
+              { id: 'osm', type: 'raster', source: 'osm' },
+              {
+                id: 'route-casing', type: 'line', source: 'route',
+                layout: { 'line-join': 'round', 'line-cap': 'round' },
+                paint: { 'line-color': '#FFFFFF', 'line-width': 9, 'line-opacity': 0.95 },
+              },
+              {
+                id: 'route-line', type: 'line', source: 'route',
+                layout: { 'line-join': 'round', 'line-cap': 'round' },
+                paint: { 'line-color': '#1D4ED8', 'line-width': 5, 'line-opacity': 1 },
+              },
+            ],
           } as any,
           center: [7.6834, 5.2891], zoom: 13,
         });
         map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-right');
-        map.on('load', () => { if (!cancelled) setReady(true); });
+        map.on('style.load', () => { if (!cancelled) drawRoute(map, pointsRef.current); });
+        map.on('load', () => { if (!cancelled) { drawRoute(map, pointsRef.current); setReady(true); } });
         map.on('error', () => { /* tile errors: keep map, list below still works */ });
         map.on('click', (e: any) => pickRef.current?.(e.lngLat.lat, e.lngLat.lng));
         mapRef.current = map;
@@ -58,13 +94,7 @@ export default function Map({ points, height = 320, onPick, pickMode }: {
       markersRef.current.push(new ml.Marker({ element: el }).setLngLat([p.lng, p.lat])
         .setPopup(new ml.Popup({ offset: 18 }).setText(`${p.name}`)).addTo(map));
     }
-    const route = points.filter((p) => p.kind !== 'driver');
-    const data = { type: 'Feature', geometry: { type: 'LineString', coordinates: route.map((p) => [p.lng, p.lat]) } };
-    if (map.getSource('route')) map.getSource('route').setData(data);
-    else if (route.length > 1) {
-      map.addSource('route', { type: 'geojson', data });
-      map.addLayer({ id: 'route', type: 'line', source: 'route', paint: { 'line-color': '#1D4ED8', 'line-width': 4, 'line-opacity': 0.85 } });
-    }
+    drawRoute(map, points);
     if (points.length > 1) {
       const b = new ml.LngLatBounds();
       points.forEach((p) => b.extend([p.lng, p.lat]));

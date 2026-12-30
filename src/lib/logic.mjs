@@ -21,6 +21,20 @@ export function routeKm(points) {
   for (let i = 1; i < points.length; i++) km += haversineKm(points[i - 1].lat, points[i - 1].lng, points[i].lat, points[i].lng);
   return Math.max(0.3, km);
 }
+/** Valid GeoJSON for the map route line. A bare Feature without `properties`
+ *  can be silently dropped by MapLibre's GeoJSON source, so always emit a
+ *  FeatureCollection with properties, [lng, lat] order, finite coords only. */
+export function routeGeoJSON(points) {
+  const coords = (points || [])
+    .filter((p) => p && p.kind !== 'driver' && Number.isFinite(p.lat) && Number.isFinite(p.lng))
+    .map((p) => [p.lng, p.lat]);
+  return {
+    type: 'FeatureCollection',
+    features: coords.length > 1
+      ? [{ type: 'Feature', properties: { kind: 'route' }, geometry: { type: 'LineString', coordinates: coords } }]
+      : [],
+  };
+}
 export function estimateFare(rule, km, surcharge = 0) {
   if (!rule) return 0;
   return Math.max(rule.minFare, Math.round((rule.baseFare + rule.perKmRate * km) / 50) * 50) + surcharge;
