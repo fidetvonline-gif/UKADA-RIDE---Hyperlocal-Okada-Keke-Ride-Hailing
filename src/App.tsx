@@ -15,6 +15,17 @@ import Passenger from './views/Passenger';
 type View = 'home' | 'ride' | 'drive' | 'control' | 'account';
 const VIEWS: View[] = ['home', 'ride', 'drive', 'control', 'account'];
 
+// FideTV family of apps — keep in sync with https://fidetv.online/apps
+const OUR_APPS: { name: string; href: string; current?: boolean }[] = [
+  { name: 'FideTV', href: 'https://fidetv.online' },
+  { name: 'Attendix', href: 'https://attendixv2.fidetv.online' },
+  { name: 'UKADA', href: 'https://ukada.fidetv.online', current: true },
+  { name: 'SpicyCircle', href: 'https://spicycircle.fidetv.online' },
+  { name: 'WhatsApp Manager', href: 'https://whatsapp.fidetv.online' },
+  { name: 'Style Hub', href: 'https://fashionstore.fidetv.online' },
+  { name: 'Portfolio', href: 'https://fidelissibe.fidetv.online' },
+];
+
 export default function App() {
   const [boot, setBoot] = useState<Bootstrap>(emptyBootstrap);
   const [loaded, setLoaded] = useState(false);
@@ -111,6 +122,7 @@ export default function App() {
           {nav.filter((n) => n.show).map((n) => (
             <button key={n.id} type="button" aria-current={view === n.id} className={view === n.id ? 'on' : ''} onClick={() => go(n.id)}>{n.label}</button>
           ))}
+          <a className="topnav-apps" href="https://fidetv.online/apps">Our Apps</a>
         </nav>
         <Btn onClick={() => go(user?.role === 'driver' ? 'drive' : isAdmin ? 'control' : 'ride')}>
           {user?.role === 'driver' ? 'Driver app' : isAdmin ? 'Control' : 'Book a ride'}
@@ -141,6 +153,13 @@ export default function App() {
           <button type="button" className="link-btn" onClick={() => go('ride')}>Book</button>
           <button type="button" className="link-btn" onClick={() => go('drive')}>Drive</button>
           <button type="button" className="link-btn" onClick={() => go('account')}>Account</button>
+          <a className="link-btn" href="https://fidetv.online/apps">Our Apps</a>
+        </nav>
+        <nav className="our-apps" aria-label="Our Apps">
+          <span className="our-apps-label">More from FideTV:</span>
+          {OUR_APPS.map((a) => (
+            <a key={a.href} href={a.href} aria-current={a.current ? 'page' : undefined} className={a.current ? 'on' : undefined}>{a.name}</a>
+          ))}
         </nav>
       </footer>
 

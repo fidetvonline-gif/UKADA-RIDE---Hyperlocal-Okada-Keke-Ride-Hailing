@@ -57,3 +57,20 @@ test('no 3d, demo data or dead animation deps in new ui', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
   for (const dep of ['three', 'gsap', 'motion']) assert.ok(!(dep in pkg.dependencies), dep);
 });
+
+test('our apps switcher links all 7 FideTV apps', () => {
+  const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
+  assert.match(app, /https:\/\/fidetv\.online\/apps/);
+  for (const href of [
+    'https://fidetv.online',
+    'https://attendixv2.fidetv.online',
+    'https://ukada.fidetv.online',
+    'https://spicycircle.fidetv.online',
+    'https://whatsapp.fidetv.online',
+    'https://fashionstore.fidetv.online',
+    'https://fidelissibe.fidetv.online',
+  ]) assert.ok(app.includes(`href: '${href}'`), href);
+  for (const name of ['FideTV', 'Attendix', 'UKADA', 'SpicyCircle', 'WhatsApp Manager', 'Style Hub', 'Portfolio']) {
+    assert.ok(app.includes(`name: '${name}'`), name);
+  }
+});
