@@ -35,3 +35,10 @@ saved places, recent destinations, scheduled rides, multi-stop, parcel/send with
 and proof photo, driver safety score (GPS speed, possible/review), helmet checklist, document
 expiry, payout requests, no-driver callback queue, admin phone/WhatsApp booking,
 female-driver preference, luggage/extra-passenger surcharges. All actions audit-logged.
+
+## Frontend (rebuilt 2026-12-30)
+Clean structure, no 3D/demo data: `src/App.tsx` shell + polling, `src/views/`
+(Home booking hero + map, Passenger, Driver, Admin, Auth), `src/components/`
+(BookingForm, MapLibre/OSM Map with landmark fallback, TripCard chat/ring/PIN/share/SOS),
+`src/lib/` (api types, pure fare logic shared with tests), plain CSS blue tokens in
+`src/styles.css`. Worker API, D1 schema and migrations unchanged.

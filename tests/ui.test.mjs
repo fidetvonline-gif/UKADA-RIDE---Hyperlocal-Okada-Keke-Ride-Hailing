@@ -1,0 +1,39 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { FALLBACK_FARES, FALLBACK_LANDMARKS, estimateFare, proposeBounds, routeKm, statusLabel, surchargeFor, validateDraft } from '../src/lib/logic.mjs';
+
+test('ui fare logic matches worker rules', () => {
+  const okada = FALLBACK_FARES[0], keke = FALLBACK_FARES[1];
+  assert.equal(estimateFare(okada, 0.5), 300);
+  assert.equal(estimateFare(keke, 5), 1200);
+  const km = routeKm([FALLBACK_LANDMARKS[0], FALLBACK_LANDMARKS[1]]);
+  assert.ok(km > 1 && km < 2);
+  assert.equal(surchargeFor({ tripType: "parcel", parcelSize: "large", vehicleType: "keke", extraPassengers: 2, luggage: true, stops: [{}] }), 550);
+  const b = proposeBounds(okada, 1000);
+  assert.equal(b.min, 700); assert.equal(b.max, 1500);
+});
+
+test('ui draft validation', () => {
+  const base = { pickup: FALLBACK_LANDMARKS[0], destination: FALLBACK_LANDMARKS[1], tripType: 'ride' };
+  assert.equal(validateDraft(base), '');
+  assert.match(validateDraft({ ...base, destination: FALLBACK_LANDMARKS[0] }), /same place/);
+  assert.match(validateDraft({ ...base, tripType: 'parcel' }), /Recipient/);
+  assert.equal(statusLabel('searching'), 'Finding driver');
+});
+
+test('no 3d, demo data or dead animation deps in new ui', () => {
+  const files = [];
+  const walk = (dir) => readdirSync(dir).forEach((f) => {
+    const p = join(dir, f);
+    if (statSync(p).isDirectory()) walk(p); else if (/\.(tsx?|css|mjs)$/.test(f)) files.push(p);
+  });
+  walk(new URL('../src', import.meta.url).pathname);
+  const all = files.map((f) => readFileSync(f, 'utf8')).join('\n');
+  for (const banned of ['three', 'gsap', 'mockData', 'Vehicle3D', 'LiveSimulation', 'demo seed']) {
+    assert.ok(!all.toLowerCase().includes(banned.toLowerCase()), `found banned: ${banned}`);
+  }
+  const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  for (const dep of ['three', 'gsap', 'motion']) assert.ok(!(dep in pkg.dependencies), dep);
+});
