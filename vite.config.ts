@@ -14,6 +14,7 @@ export default defineConfig(() => {
         includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
         workbox: {
           maximumFileSizeToCacheInBytes: 6 * 1024 * 1024, // 6 MB for rich 3D WebGL assets
+          navigateFallbackDenylist: [/^\/api\//],
         },
         manifest: {
           id: '/',
