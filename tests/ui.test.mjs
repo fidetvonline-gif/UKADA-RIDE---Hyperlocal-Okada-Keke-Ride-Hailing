@@ -58,7 +58,7 @@ test('no 3d, demo data or dead animation deps in new ui', () => {
   for (const dep of ['three', 'gsap', 'motion']) assert.ok(!(dep in pkg.dependencies), dep);
 });
 
-test('our apps switcher links all 7 FideTV apps', () => {
+test('our apps switcher links all 6 FideTV apps', () => {
   const app = readFileSync(new URL('../src/App.tsx', import.meta.url), 'utf8');
   assert.match(app, /https:\/\/fidetv\.online\/apps/);
   for (const href of [
@@ -67,10 +67,11 @@ test('our apps switcher links all 7 FideTV apps', () => {
     'https://ukada.fidetv.online',
     'https://spicycircle.fidetv.online',
     'https://whatsapp.fidetv.online',
-    'https://fashionstore.fidetv.online',
     'https://fidelissibe.fidetv.online',
   ]) assert.ok(app.includes(`href: '${href}'`), href);
-  for (const name of ['FideTV', 'Attendix', 'UKADA', 'SpicyCircle', 'WhatsApp Manager', 'Style Hub', 'Portfolio']) {
+  for (const name of ['FideTV', 'Attendix', 'UKADA', 'SpicyCircle', 'WhatsApp Manager', 'Portfolio']) {
     assert.ok(app.includes(`name: '${name}'`), name);
   }
+  assert.ok(!app.includes('Style Hub'), 'Style Hub removed from Our Apps');
+  assert.ok(!app.includes('fashionstore.fidetv.online'), 'Style Hub link removed from Our Apps');
 });

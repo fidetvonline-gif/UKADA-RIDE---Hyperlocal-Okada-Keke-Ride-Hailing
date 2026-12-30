@@ -22,7 +22,6 @@ const OUR_APPS: { name: string; href: string; current?: boolean }[] = [
   { name: 'UKADA', href: 'https://ukada.fidetv.online', current: true },
   { name: 'SpicyCircle', href: 'https://spicycircle.fidetv.online' },
   { name: 'WhatsApp Manager', href: 'https://whatsapp.fidetv.online' },
-  { name: 'Style Hub', href: 'https://fashionstore.fidetv.online' },
   { name: 'Portfolio', href: 'https://fidelissibe.fidetv.online' },
 ];
 
