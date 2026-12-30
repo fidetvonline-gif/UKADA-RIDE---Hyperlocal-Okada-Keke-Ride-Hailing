@@ -42,6 +42,7 @@ export const PremiumHomePage: React.FC = () => {
     landmarks,
     requestRide,
     activeTrip,
+    user,
   } = useUkada();
 
   const [heroVehicle, setHeroVehicle] = useState<VehicleType>('okada');
@@ -56,7 +57,21 @@ export const PremiumHomePage: React.FC = () => {
   const [quickBookingSuccess, setQuickBookingSuccess] = useState<boolean>(false);
 
   const heroSectionRef = useRef<HTMLDivElement>(null);
-  const metricsSectionRef = useRef<HTMLDivElement>(null);
+  const showcaseRef = useRef<HTMLDivElement>(null);
+  const [showcaseVisible, setShowcaseVisible] = useState<boolean>(false);
+
+  // Load the 3D showcase chunk only when its section approaches the viewport.
+  useEffect(() => {
+    const el = showcaseRef.current;
+    if (!el || showcaseVisible) return;
+    if (typeof IntersectionObserver === 'undefined') { setShowcaseVisible(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) { setShowcaseVisible(true); io.disconnect(); } },
+      { rootMargin: '240px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [showcaseVisible]);
 
   // GSAP Entrance Animations
   useEffect(() => {
@@ -72,23 +87,7 @@ export const PremiumHomePage: React.FC = () => {
         ease: 'power3.out',
       });
 
-      gsap.from('.gsap-vehicle-stage', {
-        opacity: 0,
-        scale: 0.96,
-        y: 24,
-        duration: 1.0,
-        ease: 'power3.out',
-        delay: 0.2,
-      });
 
-      gsap.from('.gsap-metric-card', {
-        opacity: 0,
-        y: 20,
-        duration: 0.7,
-        stagger: 0.1,
-        ease: 'power2.out',
-        delay: 0.4,
-      });
     }, heroSectionRef);
 
     return () => ctx.revert();
@@ -99,12 +98,14 @@ export const PremiumHomePage: React.FC = () => {
 
   const handleQuickBook = (e: React.FormEvent) => {
     e.preventDefault();
+    if (pickupId === destId) return;
     requestRide(pickupId, destId, bookingVehicle);
+    if (!user) return; // requestRide opens sign-in; booking continues after login via Passenger view
     setQuickBookingSuccess(true);
     setTimeout(() => {
       setQuickBookingSuccess(false);
       setActiveView('passenger');
-    }, 1200);
+    }, 900);
   };
 
   const faqs = [
@@ -132,151 +133,97 @@ export const PremiumHomePage: React.FC = () => {
 
   return (
     <div className="flex flex-col bg-canvas text-ink min-h-screen">
-      {/* ================================================================= */}
-      {/* 1. HERO SECTION WITH 360° TURNING REAL VEHICLE STUDIO             */}
-      {/* ================================================================= */}
+      {/* 1. HERO: booking first. 3D showcase sits below the booking sections. */}
       <section
         ref={heroSectionRef}
-        className="relative pt-6 pb-14 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full overflow-hidden"
+        className="relative pt-6 pb-12 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full"
       >
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
-          {/* Left Column: Hero Copy & Value Proposition (5 Cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-6 z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
+          <div className="lg:col-span-7 flex flex-col gap-5">
             <div className="flex flex-col gap-3">
               <h1 className="gsap-hero-text text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-ink leading-tight">
-                Okada and Keke rides,{' '}
-                <span className="     text-ink">
-                  priced upfront.
-                </span>
+                Okada and Keke rides, priced upfront.
               </h1>
-
               <p className="gsap-hero-text text-sm sm:text-base text-secondary leading-relaxed max-w-xl">
-                Book Okada or Keke in Ukana and Ikot Ekpene. See the fare before you confirm and pay the driver in cash or by transfer.
+                Book in Ukana and Ikot Ekpene. Pick your landmarks, see the fare, pay the driver in cash or by transfer.
               </p>
             </div>
 
-            {/* Primary Action Buttons */}
-            <div className="gsap-hero-text flex flex-wrap items-center gap-3 pt-1">
-              <button
-                onClick={() => setActiveView('passenger')}
-                className="px-6 py-3.5 bg-brand hover:bg-brand text-brand-text font-bold text-sm rounded-md shadow-none  active:scale-[0.98] transition-all flex items-center gap-2"
-              >
-                <span>Book a Ride Now</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={() => setActiveView('driver-job')}
-                className="px-5 py-3.5 bg-canvas hover:bg-surface text-ink font-semibold text-sm rounded-md border border-subtle hover:border-subtle active:scale-[0.98] transition-all flex items-center gap-2"
-              >
-                <Users className="w-4 h-4 text-late-text" />
-                <span>Become a Driver</span>
-              </button>
-            </div>
-
-            {/* Quick Feature Proof Pills */}
-            <div className="gsap-hero-text flex flex-wrap items-center gap-3 text-sm text-secondary pt-2 border-t border-subtle">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-present-text shrink-0" />
-                <span>Cash to Driver</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-present-text shrink-0" />
-                <span>Direct In-App Calling</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-present-text shrink-0" />
-                <span>Live map when drivers are online</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Real Vehicle Interactive Turntable Showcase (7 Cols) */}
-          <div className="lg:col-span-7 flex flex-col gap-4 gsap-vehicle-stage">
-            <React.Suspense fallback={<div className="min-h-64 rounded-md border border-subtle bg-surface p-4 text-secondary" role="status">Loading vehicle view…</div>}>
-              <Vehicle3DCanvas vehicleType={heroVehicle} onVehicleChange={(type) => setHeroVehicle(type)} />
-            </React.Suspense>
-
-            {/* Vehicle Mode Quick Comparison Bar */}
-            <div className="grid grid-cols-2 gap-3 text-sm bg-surface/60 p-3 rounded-md border border-subtle">
-              <button
-                type="button"
-                aria-pressed={heroVehicle === 'okada'}
-                onClick={() => setHeroVehicle('okada')}
-                className={`p-2.5 rounded-md border text-left transition-colors flex items-center gap-3 ${
-                  heroVehicle === 'okada'
-                    ? 'bg-brand-soft border-brand ring-1 ring-brand'
-                    : 'bg-surface/40 border-subtle hover:border-subtle'
-                }`}
-              >
-                <Bike className="w-5 h-5 text-brand" aria-hidden="true" />
-                <div>
-                  <div className="flex items-center gap-1.5 font-bold text-ink">
-                    <span>Okada 150cc</span>
-                    <span className="text-sm text-ink font-mono tabular-nums">From ₦{okadaRule.baseFare}</span>
-                  </div>
-                  <p className="text-sm text-secondary">Single passenger &middot; Fast traffic bypass</p>
+            <form onSubmit={handleQuickBook} className="gsap-hero-text bg-surface border border-subtle rounded-md p-4 sm:p-5 flex flex-col gap-4" aria-label="Book a ride">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="hero-pickup" className="text-sm font-semibold text-ink">Pickup</label>
+                  <select id="hero-pickup" value={pickupId} onChange={(e) => setPickupId(e.target.value)} className="min-h-11 w-full rounded-md border border-subtle bg-canvas px-3 text-sm text-ink">
+                    {landmarks.map((l) => (<option key={l.id} value={l.id}>{l.name}</option>))}
+                  </select>
                 </div>
-              </button>
-
-              <button
-                type="button"
-                aria-pressed={heroVehicle === 'keke'}
-                onClick={() => setHeroVehicle('keke')}
-                className={`p-2.5 rounded-md border text-left transition-colors flex items-center gap-3 ${
-                  heroVehicle === 'keke'
-                    ? 'bg-brand-soft border-brand ring-1 ring-brand'
-                    : 'bg-surface/40 border-subtle hover:border-subtle'
-                }`}
-              >
-                <Car className="w-5 h-5 text-brand" aria-hidden="true" />
-                <div>
-                  <div className="flex items-center gap-1.5 font-bold text-ink">
-                    <span>Keke Deluxe 200cc</span>
-                    <span className="text-sm text-ink font-mono tabular-nums">From ₦{kekeRule.baseFare}</span>
-                  </div>
-                  <p className="text-sm text-secondary">Up to 3 passengers &middot; Weather canopy</p>
+                <div className="flex flex-col gap-1.5">
+                  <label htmlFor="hero-destination" className="text-sm font-semibold text-ink">Destination</label>
+                  <select id="hero-destination" value={destId} onChange={(e) => setDestId(e.target.value)} className="min-h-11 w-full rounded-md border border-subtle bg-canvas px-3 text-sm text-ink">
+                    {landmarks.map((l) => (<option key={l.id} value={l.id}>{l.name}</option>))}
+                  </select>
                 </div>
-              </button>
-            </div>
-          </div>
-        </div>
+              </div>
+              {pickupId === destId && (
+                <p className="text-sm text-absent-text" role="alert">Pickup and destination are the same. Choose a different destination.</p>
+              )}
 
-        {/* Hero Bottom Metric Strip */}
-        <div
-          ref={metricsSectionRef}
-          className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-10 pt-8 border-t border-subtle"
-        >
-          <div className="gsap-metric-card p-4 rounded-md bg-surface/50 border border-subtle">
-            <span className="text-sm text-secondary  font-semibold">Minimum Fare</span>
-            <p className="text-xl font-bold font-mono tabular-nums text-late-text tabular-nums mt-1">
-              ₦{okadaRule.minFare}
-            </p>
-            <p className="text-sm text-secondary mt-0.5">Shown before booking</p>
+              <div className="grid grid-cols-2 gap-3" role="group" aria-label="Choose vehicle">
+                <button type="button" aria-pressed={bookingVehicle === 'okada'} onClick={() => setBookingVehicle('okada')}
+                  className={`min-h-11 p-3 rounded-md border text-left flex items-center gap-3 ${bookingVehicle === 'okada' ? 'bg-brand-soft border-brand ring-1 ring-brand' : 'bg-surface border-subtle'}`}>
+                  <Bike className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="block font-bold text-ink text-sm">Okada · <span className="font-mono tabular-nums">from ₦{okadaRule.baseFare}</span></span>
+                    <span className="block text-sm text-secondary">1 passenger</span>
+                  </span>
+                </button>
+                <button type="button" aria-pressed={bookingVehicle === 'keke'} onClick={() => setBookingVehicle('keke')}
+                  className={`min-h-11 p-3 rounded-md border text-left flex items-center gap-3 ${bookingVehicle === 'keke' ? 'bg-brand-soft border-brand ring-1 ring-brand' : 'bg-surface border-subtle'}`}>
+                  <Car className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
+                  <span>
+                    <span className="block font-bold text-ink text-sm">Keke · <span className="font-mono tabular-nums">from ₦{kekeRule.baseFare}</span></span>
+                    <span className="block text-sm text-secondary">Up to 3 passengers</span>
+                  </span>
+                </button>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button type="submit" disabled={pickupId === destId}
+                  className="min-h-11 px-6 py-3 bg-brand text-brand-text font-bold text-sm rounded-md active:scale-[0.98] transition-all flex items-center gap-2 disabled:opacity-50">
+                  <span>{quickBookingSuccess ? 'Booking…' : 'Book a Ride'}</span>
+                  <ArrowRight className="w-4 h-4" aria-hidden="true" />
+                </button>
+                <button type="button" onClick={() => setActiveView('driver-job')}
+                  className="min-h-11 px-5 py-3 bg-canvas text-ink font-semibold text-sm rounded-md border border-subtle flex items-center gap-2">
+                  <Users className="w-4 h-4" aria-hidden="true" />
+                  <span>Become a Driver</span>
+                </button>
+                <span className="text-sm text-secondary">Minimum fare <span className="font-mono tabular-nums">₦{okadaRule.minFare}</span> · cash or transfer to driver</span>
+              </div>
+              {quickBookingSuccess && <p className="text-sm text-present-text" role="status">Ride requested. Opening your trip…</p>}
+            </form>
           </div>
 
-          <div className="gsap-metric-card p-4 rounded-md bg-surface/50 border border-subtle">
-            <span className="text-sm text-secondary  font-semibold">Pickup</span>
-            <p className="text-xl font-bold font-mono tabular-nums text-ink tabular-nums mt-1">
-              By availability
-            </p>
-            <p className="text-sm text-secondary mt-0.5">Depends on nearby drivers</p>
-          </div>
-
-          <div className="gsap-metric-card p-4 rounded-md bg-surface/50 border border-subtle">
-            <span className="text-sm text-secondary  font-semibold">Drivers listed</span>
-            <p className="text-xl font-bold font-mono tabular-nums text-present-text tabular-nums mt-1">
-              {drivers.length} riders
-            </p>
-            <p className="text-sm text-secondary mt-0.5">Demo data until launch</p>
-          </div>
-
-          <div className="gsap-metric-card p-4 rounded-md bg-surface/50 border border-subtle">
-            <span className="text-sm text-secondary  font-semibold">Driver share</span>
-            <p className="text-xl font-bold font-mono tabular-nums text-ink tabular-nums mt-1">
-              See driver terms
-            </p>
-            <p className="text-sm text-secondary mt-0.5">Confirmed at onboarding</p>
+          {/* Landmark panel: real pickup points, no map/3D load in the hero */}
+          <div className="lg:col-span-5 bg-surface border border-subtle rounded-md p-4 sm:p-5">
+            <h2 className="text-base font-bold text-ink flex items-center gap-2">
+              <MapPin className="w-4 h-4 text-brand" aria-hidden="true" /> Pickup landmarks
+            </h2>
+            <p className="text-sm text-secondary mt-1">Tap a landmark to set it as your pickup.</p>
+            <ul className="mt-3 divide-y divide-subtle">
+              {landmarks.slice(0, 7).map((l) => (
+                <li key={l.id}>
+                  <button type="button" onClick={() => setPickupId(l.id)} aria-pressed={pickupId === l.id}
+                    className={`min-h-11 w-full py-2.5 flex items-center justify-between gap-3 text-left ${pickupId === l.id ? 'text-brand font-semibold' : 'text-ink'}`}>
+                    <span className="text-sm">{l.name}</span>
+                    <span className="text-sm text-secondary shrink-0">{l.area}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <button type="button" onClick={() => setActiveView('passenger')} className="mt-3 min-h-11 text-sm font-semibold text-brand flex items-center gap-1.5">
+              Open full booking <ArrowRight className="w-4 h-4" aria-hidden="true" />
+            </button>
           </div>
         </div>
       </section>
@@ -361,6 +308,37 @@ export const PremiumHomePage: React.FC = () => {
                 &bull; 100% Cash to Driver
               </div>
             </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3D vehicle showcase: below booking, chunk loads only near viewport */}
+      <section className="py-10 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto w-full" aria-label="Vehicle showcase">
+        <div ref={showcaseRef} className="flex flex-col gap-4">
+          <div>
+            <h2 className="text-2xl font-extrabold text-ink">See the vehicles</h2>
+            <p className="text-sm text-secondary mt-1">Okada for one passenger, Keke for up to three. Turn the vehicle to view it from every side.</p>
+          </div>
+          {showcaseVisible ? (
+            <React.Suspense fallback={<div className="min-h-64 rounded-md border border-subtle bg-surface p-4 text-secondary" role="status">Loading vehicle view…</div>}>
+              <Vehicle3DCanvas vehicleType={heroVehicle} onVehicleChange={(type) => setHeroVehicle(type)} />
+            </React.Suspense>
+          ) : (
+            <div className="min-h-64 rounded-md border border-subtle bg-surface p-4 text-secondary" role="status">Vehicle view loads as you scroll here.</div>
+          )}
+          <div className="grid grid-cols-2 gap-3 text-sm">
+            <button type="button" aria-pressed={heroVehicle === 'okada'} onClick={() => setHeroVehicle('okada')}
+              className={`min-h-11 p-3 rounded-md border text-left flex items-center gap-3 ${heroVehicle === 'okada' ? 'bg-brand-soft border-brand ring-1 ring-brand' : 'bg-surface border-subtle'}`}>
+              <Bike className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
+              <span><span className="block font-bold text-ink">Okada · <span className="font-mono tabular-nums">from ₦{okadaRule.baseFare}</span></span>
+              <span className="block text-secondary">Single passenger</span></span>
+            </button>
+            <button type="button" aria-pressed={heroVehicle === 'keke'} onClick={() => setHeroVehicle('keke')}
+              className={`min-h-11 p-3 rounded-md border text-left flex items-center gap-3 ${heroVehicle === 'keke' ? 'bg-brand-soft border-brand ring-1 ring-brand' : 'bg-surface border-subtle'}`}>
+              <Car className="w-5 h-5 text-brand shrink-0" aria-hidden="true" />
+              <span><span className="block font-bold text-ink">Keke · <span className="font-mono tabular-nums">from ₦{kekeRule.baseFare}</span></span>
+              <span className="block text-secondary">Up to 3 passengers · canopy</span></span>
+            </button>
           </div>
         </div>
       </section>
