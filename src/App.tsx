@@ -1,213 +1,314 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Bike, CircleUserRound, Gauge, Home as HomeIcon, LayoutDashboard } from 'lucide-react';
 import Map from './components/Map';
-import type { Ctx } from './components/TripCard';
-import { Badge, Btn, Section } from './components/ui';
-import { api, emptyBootstrap, type Bootstrap } from './lib/api';
-import { newDraft, type Draft } from './lib/draft';
-import { FALLBACK_FARES, FALLBACK_LANDMARKS, statusLabel, validateDraft } from './lib/logic.mjs';
-import Admin from './views/Admin';
-import Auth, { Account } from './views/Auth';
-import Driver from './views/Driver';
-import Home from './views/Home';
-import Passenger from './views/Passenger';
+import { FALLBACK_FARES, FALLBACK_LANDMARKS, estimateFare, haversineKm, naira, statusLabel, type Place } from './lib/logic.mjs';
 
-type View = 'home' | 'ride' | 'drive' | 'control' | 'account';
-const VIEWS: View[] = ['home', 'ride', 'drive', 'control', 'account'];
+type Vehicle = 'okada' | 'keke';
+interface User { id: string; name: string; email: string; phone: string; role: string }
+interface Driver { id: string; userId?: string; fullName: string; phone: string; driverCode: string; vehicleType: Vehicle; vehicleReg: string; vehicleColor: string; vehicleModel: string; status: string; availability: string; rating: number; totalTrips: number; currentLat: number; currentLng: number }
+interface Trip { id: string; passengerName: string; passengerPhone: string; vehicleType: Vehicle; pickupName: string; pickupLat: number; pickupLng: number; destinationName: string; destinationLat: number; destinationLng: number; distanceKm: number; durationMins: number; fare: number; status: string; driver: Driver | null; ridePin: string; shareToken: string; paymentMethod: string; paymentStatus: string; passengerRating: number | null; declinedDriverIds: string[]; createdAt: string }
+interface Boot { user: User | null; landmarks: Place[]; fareRules: any[]; onlineDrivers: Driver[]; drivers: Driver[]; myDriver: Driver | null; trips: Trip[]; earnings: number }
 
-// FideTV family of apps — keep in sync with https://fidetv.online/apps
-const OUR_APPS: { name: string; href: string; current?: boolean }[] = [
-  { name: 'FideTV', href: 'https://fidetv.online' },
-  { name: 'Attendix', href: 'https://attendixv2.fidetv.online' },
-  { name: 'UKADA', href: 'https://ukada.fidetv.online', current: true },
-  { name: 'SpicyCircle', href: 'https://spicycircle.fidetv.online' },
-  { name: 'WhatsApp Manager', href: 'https://whatsapp.fidetv.online' },
-  { name: 'Portfolio', href: 'https://fidelissibe.fidetv.online' },
-];
+const EMPTY: Boot = { user: null, landmarks: FALLBACK_LANDMARKS, fareRules: FALLBACK_FARES, onlineDrivers: [], drivers: [], myDriver: null, trips: [], earnings: 0 };
+const ACTIVE = ['searching', 'accepted', 'arrived', 'in_progress'];
+
+async function api(path: string, body?: unknown): Promise<any> {
+  const res = await fetch(`/api${path}`, { method: body === undefined ? 'GET' : 'POST', headers: { 'content-type': 'application/json' }, credentials: 'same-origin', body: body === undefined ? undefined : JSON.stringify(body) });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || 'Something went wrong. Please try again.');
+  return data;
+}
 
 export default function App() {
-  const [boot, setBoot] = useState<Bootstrap>(emptyBootstrap);
-  const [loaded, setLoaded] = useState(false);
-  const [loadError, setLoadError] = useState('');
-  const [view, setView] = useState<View>(() => {
-    const h = location.hash.replace('#', '') as View;
-    return VIEWS.includes(h) ? h : 'home';
-  });
-  const [draft, setDraft] = useState<Draft>(() => newDraft(FALLBACK_LANDMARKS[0], FALLBACK_LANDMARKS[1]));
+  const [boot, setBoot] = useState<Boot>(EMPTY);
+  const [pickupId, setPickupId] = useState('poly-gate');
+  const [destId, setDestId] = useState('ukana-market');
+  const [vehicle, setVehicle] = useState<Vehicle>('okada');
+  const [pay, setPay] = useState<'cash' | 'transfer'>('cash');
+  const [msg, setMsg] = useState('');
+  const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
-  const [toastMsg, setToastMsg] = useState('');
-  const toastTimer = useRef<any>(null);
-  const shareToken = new URLSearchParams(location.search).get('share');
-
-  const toast = useCallback((msg: string) => {
-    setToastMsg(msg);
-    clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToastMsg(''), 6000);
-  }, []);
-  const go = useCallback((v: string) => {
-    setView(v as View); location.hash = v; window.scrollTo({ top: 0 });
-  }, []);
+  const [showAuth, setShowAuth] = useState(false);
+  const [authMode, setAuthMode] = useState<'login' | 'register'>('login');
+  const [pinInput, setPinInput] = useState('');
+  const [chat, setChat] = useState<any[]>([]);
+  const [chatText, setChatText] = useState('');
+  const shareTrip = new URLSearchParams(location.search).get('share');
+  const [shared, setShared] = useState<Trip | null>(null);
+  const formRef = useRef<HTMLFormElement>(null);
 
   const refresh = useCallback(async () => {
-    try {
-      const data = await api<Bootstrap>('/bootstrap');
-      setBoot({ ...emptyBootstrap, ...data });
-      setLoadError('');
-    } catch (e: any) {
-      setLoadError(e.message || 'Could not reach UKADA. Check your connection.');
-      setBoot((b) => ({ ...b, landmarks: b.landmarks.length ? b.landmarks : FALLBACK_LANDMARKS, fareRules: b.fareRules.length ? b.fareRules : FALLBACK_FARES }));
-    } finally { setLoaded(true); }
+    try { const b = await api('/bootstrap'); setBoot({ ...EMPTY, ...b, landmarks: b.landmarks?.length ? b.landmarks : FALLBACK_LANDMARKS, fareRules: b.fareRules?.length ? b.fareRules : FALLBACK_FARES }); }
+    catch { /* keep fallback landmarks so booking form still renders */ }
   }, []);
 
-  useEffect(() => { refresh(); const t = setInterval(refresh, 7000); return () => clearInterval(t); }, [refresh]);
+  useEffect(() => { refresh(); }, [refresh]);
   useEffect(() => {
-    const onHash = () => { const h = location.hash.replace('#', '') as View; if (VIEWS.includes(h)) setView(h); };
-    addEventListener('hashchange', onHash); return () => removeEventListener('hashchange', onHash);
-  }, []);
+    const active = boot.trips.some(t => ACTIVE.includes(t.status));
+    const id = setInterval(refresh, active ? 4000 : 20000);
+    return () => clearInterval(id);
+  }, [boot.trips, refresh]);
+  useEffect(() => { if (shareTrip) api(`/share/${shareTrip}`).then(d => setShared(d.trip)).catch(e => setError(e.message)); }, [shareTrip]);
 
-  const act = useCallback(async (path: string, body: unknown, okMsg?: string) => {
-    try {
-      const data: any = await api(path, body);
-      if (data.bootstrap) setBoot({ ...emptyBootstrap, ...data.bootstrap }); else refresh();
-      if (okMsg) toast(okMsg);
-      return data;
-    } catch (e: any) { toast(e.message); throw e; }
-  }, [refresh, toast]);
-
-  const ctx: Ctx = useMemo(() => ({ boot, act, toast, go }), [boot, act, toast, go]);
+  const landmarks = boot.landmarks;
+  const pickup = landmarks.find(l => l.id === pickupId) || landmarks[0];
+  const destination = landmarks.find(l => l.id === destId) || landmarks[1] || landmarks[0];
+  const km = pickup && destination ? Math.max(0.3, haversineKm(pickup.lat, pickup.lng, destination.lat, destination.lng) * 1.25) : 0;
+  const fareOf = (v: Vehicle) => estimateFare(boot.fareRules.find((f: any) => f.vehicleType === v), km);
+  const onlineOf = (v: Vehicle) => boot.onlineDrivers.filter(d => d.vehicleType === v);
   const user = boot.user;
-  const isAdmin = user && ['admin', 'super_admin'].includes(user.role);
+  const activeTrip = boot.trips.find(t => ACTIVE.includes(t.status));
+  const lastTrip = boot.trips.find(t => t.status === 'completed' || t.status === 'no_driver_found');
+  const requests = user?.role === 'driver' && boot.myDriver
+    ? boot.trips.filter(t => t.status === 'searching' && !t.declinedDriverIds?.includes(boot.myDriver!.id)) : [];
+  const myActive = user?.role === 'driver' ? boot.trips.find(t => ACTIVE.includes(t.status) && t.driver?.id === boot.myDriver?.id) : undefined;
+  const shownTrip = user?.role === 'passenger' ? activeTrip : myActive;
 
-  const book = useCallback(async () => {
-    const error = validateDraft(draft);
-    if (error) return toast(error);
-    if (!user) { toast('Sign in or create a free account to finish booking. Your places are kept.'); go('account'); return; }
-    if (user.role === 'driver') { toast('Driver accounts cannot book rides. Sign in as a passenger.'); return; }
-    setBusy(true);
-    try {
-      const data = await act('/trips', {
-        vehicleType: draft.vehicleType, tripType: draft.tripType, fareMode: draft.fareMode,
-        proposedFare: draft.fareMode === 'propose' ? draft.proposedFare : undefined,
-        pickupName: draft.pickup.name, pickupLat: draft.pickup.lat, pickupLng: draft.pickup.lng,
-        destinationName: draft.destination.name, destinationLat: draft.destination.lat, destinationLng: draft.destination.lng,
-        stops: draft.stops, scheduledAt: draft.scheduledAt ? new Date(draft.scheduledAt).toISOString() : undefined,
-        femaleDriverPreferred: draft.femaleDriverPreferred, luggage: draft.luggage, extraPassengers: draft.extraPassengers,
-        recipientName: draft.recipientName, recipientPhone: draft.recipientPhone, parcelSize: draft.parcelSize,
-        parcelDescription: draft.parcelDescription, callbackPhone: draft.callbackPhone || user.phone,
-        passengerName: draft.passengerName, passengerPhone: draft.passengerPhone, bookingChannel: draft.bookingChannel,
-      });
-      toast(data.notice || (draft.scheduledAt ? 'Ride scheduled. It opens for drivers at the time.' : 'Request sent. Watch for your driver here.'));
-      go(isAdmin ? 'control' : 'ride');
-    } catch { /* toast already shown */ } finally { setBusy(false); }
-  }, [draft, user, act, toast, go, isAdmin]);
+  useEffect(() => {
+    if (!shownTrip || !['accepted', 'arrived', 'in_progress'].includes(shownTrip.status)) { setChat([]); return; }
+    api(`/trips/${shownTrip.id}/messages`).then(d => setChat(d.messages)).catch(() => {});
+  }, [shownTrip?.id, shownTrip?.status, boot.trips]);
 
-  if (shareToken) return <SharePage token={shareToken} />;
+  const act = async (fn: () => Promise<any>, okMsg?: string) => {
+    setBusy(true); setError('');
+    try { const d = await fn(); if (d?.bootstrap) setBoot({ ...EMPTY, ...d.bootstrap }); else await refresh(); setMsg(okMsg || d?.message || ''); }
+    catch (e: any) { setError(e.message); }
+    finally { setBusy(false); }
+  };
 
-  const nav: { id: View; label: string; icon: any; show: boolean }[] = [
-    { id: 'home', label: 'Home', icon: HomeIcon, show: true },
-    { id: 'ride', label: 'Ride', icon: Bike, show: !user || user.role === 'passenger' },
-    { id: 'drive', label: 'Drive', icon: Gauge, show: !user || user.role === 'driver' },
-    { id: 'control', label: 'Control', icon: LayoutDashboard, show: !!isAdmin },
-    { id: 'account', label: user ? user.name.split(' ')[0] : 'Sign in', icon: CircleUserRound, show: true },
-  ];
+  const requestRide = () => {
+    if (!user) { setShowAuth(true); setMsg('Sign in or create a free account to confirm your ride.'); return; }
+    if (user.role !== 'passenger') { setError('Driver accounts cannot book rides. Sign in with a passenger account.'); return; }
+    act(() => api('/trips', { pickup, destination, vehicleType: vehicle, paymentMethod: pay }), 'Finding your driver…');
+  };
+
+  const submitAuth = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const body = Object.fromEntries(f.entries());
+    act(async () => { const d = await api(authMode === 'login' ? '/auth/login' : '/auth/register', body); setShowAuth(false); return d; },
+      authMode === 'login' ? 'Welcome back.' : 'Account created.');
+  };
+
+  const goOnline = (online: boolean) => {
+    const send = (lat?: number, lng?: number) => act(() => api('/driver/online', { online, lat, lng }), online ? 'You are online. Requests will appear here.' : 'You are offline.');
+    if (online && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => send(p.coords.latitude, p.coords.longitude), () => send(), { timeout: 4000 });
+    else send();
+  };
+
+  const points = useMemo(() => {
+    const t = shownTrip;
+    const pts: any[] = t
+      ? [{ name: t.pickupName, lat: t.pickupLat, lng: t.pickupLng, kind: 'pickup' }, { name: t.destinationName, lat: t.destinationLat, lng: t.destinationLng, kind: 'destination' }]
+      : pickup && destination ? [{ ...pickup, kind: 'pickup' }, { ...destination, kind: 'destination' }] : [];
+    if (t?.driver) pts.push({ name: t.driver.fullName, lat: t.driver.currentLat, lng: t.driver.currentLng, kind: 'driver' });
+    return pts;
+  }, [shownTrip, pickup, destination]);
 
   return (
-    <div className="app">
-      <header className="topbar">
-        <button type="button" className="logo" onClick={() => go('home')} aria-label="UKADA home">
-          <span className="logo-mark">U</span><span>UKADA<strong> RIDE</strong></span>
-        </button>
-        <nav className="topnav" aria-label="Main">
-          {nav.filter((n) => n.show).map((n) => (
-            <button key={n.id} type="button" aria-current={view === n.id} className={view === n.id ? 'on' : ''} onClick={() => go(n.id)}>{n.label}</button>
-          ))}
-          <a className="topnav-apps" href="https://fidetv.online/apps">Our Apps</a>
+    <div className="page">
+      <header className="top">
+        <a className="brand" href="/">UKADA <span>RIDE</span></a>
+        <nav>
+          <a href="#book">Book</a><a href="#drive">Drive</a><a href="https://fidetv.online/apps">Our Apps</a>
+          {user ? <><span className="who">{user.name} · {user.role}</span>
+            <button className="btn small" onClick={() => act(() => api('/auth/logout', {}), 'Signed out.')}>Sign out</button></>
+            : <button className="btn small primary" onClick={() => setShowAuth(!showAuth)}>Sign in</button>}
         </nav>
-        <Btn onClick={() => go(user?.role === 'driver' ? 'drive' : isAdmin ? 'control' : 'ride')}>
-          {user?.role === 'driver' ? 'Driver app' : isAdmin ? 'Control' : 'Book a ride'}
-        </Btn>
       </header>
 
-      {loadError && <div className="banner" role="alert">{loadError} <button type="button" className="link-btn" onClick={refresh}>Retry</button></div>}
-      {!loaded && <div className="banner">Loading UKADA…</div>}
+      {msg && <p className="notice" role="status">{msg}</p>}
+      {error && <p className="notice bad" role="alert">{error}</p>}
 
-      <main className="main">
-        {view === 'home' && <Home ctx={ctx} draft={draft} setDraft={setDraft} book={book} busy={busy} />}
-        {view === 'ride' && (user?.role === 'passenger'
-          ? <Passenger ctx={ctx} draft={draft} setDraft={setDraft} book={book} busy={busy} />
-          : <Gate ctx={ctx} title="Passenger app" body="Sign in as a passenger to book, see driver offers, PIN and trip history." setBoot={setBoot} />)}
-        {view === 'drive' && (user?.role === 'driver'
-          ? <Driver ctx={ctx} />
-          : <Gate ctx={ctx} title="Driver app" body="Apply as a driver, get approved by Control, then go online and accept trips here." setBoot={setBoot} />)}
-        {view === 'control' && (isAdmin
-          ? <Admin ctx={ctx} draft={draft} setDraft={setDraft} book={book} busy={busy} />
-          : <Gate ctx={ctx} title="UKADA Control" body="Dispatch is for UKADA admin and Super Admin accounts only." setBoot={setBoot} />)}
-        {view === 'account' && (user ? <Account ctx={ctx} refresh={refresh} /> : <Auth ctx={ctx} setBoot={setBoot} />)}
+      {shared && (
+        <section className="panel">
+          <h2>Shared trip</h2>
+          <p>{shared.pickupName} → {shared.destinationName}</p>
+          <p>Status: <strong>{statusLabel(shared.status)}</strong>{shared.driver ? ` · Driver ${shared.driver.fullName}, ${shared.driver.vehicleReg}` : ''} · Fare {naira(shared.fare)}</p>
+        </section>
+      )}
+
+      {showAuth && !user && (
+        <section className="panel narrow">
+          <h2>{authMode === 'login' ? 'Sign in' : 'Create account'}</h2>
+          <form ref={formRef} onSubmit={submitAuth} className="form">
+            {authMode === 'register' && <>
+              <label>Full name<input name="name" required autoComplete="name" /></label>
+              <label>I am a
+                <select name="role" defaultValue="passenger"><option value="passenger">Passenger</option><option value="driver">Driver (okada/keke)</option></select></label>
+              <label>Email<input name="email" type="email" autoComplete="email" /></label>
+              <label>Phone<input name="phone" type="tel" autoComplete="tel" placeholder="0803…" /></label>
+              <label>Vehicle (drivers)
+                <select name="vehicleType" defaultValue="okada"><option value="okada">Okada</option><option value="keke">Keke</option></select></label>
+              <label>Plate number (drivers)<input name="vehicleReg" placeholder="AKW-123-XY" /></label>
+              <label>Vehicle colour / model (drivers)<input name="vehicleColor" placeholder="Blue" /></label>
+            </>}
+            {authMode === 'login' && <label>Email or phone<input name="identifier" required autoComplete="username" /></label>}
+            <label>Password<input name="password" type="password" required minLength={8} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} /></label>
+            <button className="btn primary big" disabled={busy}>{authMode === 'login' ? 'Sign in' : 'Create account'}</button>
+          </form>
+          <button className="link" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>
+            {authMode === 'login' ? 'New here? Create a free account' : 'Already have an account? Sign in'}
+          </button>
+          {authMode === 'register' && <p className="muted">Drivers: UKADA Control approves your account before you can go online.</p>}
+        </section>
+      )}
+
+      <main id="book" className="layout">
+        <section className="panel booking">
+          <h1>Book okada or keke in Ukana</h1>
+          <p className="muted">Upfront fare. Verified local driver. Ride PIN before you move. Pay cash or transfer.</p>
+          <label>Pickup
+            <select value={pickupId} onChange={e => setPickupId(e.target.value)}>
+              {landmarks.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select></label>
+          <label>Where to?
+            <select value={destId} onChange={e => setDestId(e.target.value)}>
+              {landmarks.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
+            </select></label>
+          <div className="vehicles" role="radiogroup" aria-label="Vehicle">
+            {(['okada', 'keke'] as Vehicle[]).map(v => (
+              <button key={v} type="button" role="radio" aria-checked={vehicle === v}
+                className={vehicle === v ? 'vehicle selected' : 'vehicle'} onClick={() => setVehicle(v)}>
+                <strong>{v === 'okada' ? 'Okada' : 'Keke'}</strong>
+                <span>{v === 'okada' ? '1 passenger' : 'Up to 3 passengers'}</span>
+                <span className="fare">{naira(fareOf(v))}</span>
+                <span className="muted">{onlineOf(v).length ? `${onlineOf(v).length} driver${onlineOf(v).length > 1 ? 's' : ''} online` : 'No driver online yet'}</span>
+              </button>
+            ))}
+          </div>
+          <p className="muted">{km.toFixed(1)} km · about {Math.max(3, Math.round(km / 22 * 60))} min · fare confirmed before you book</p>
+          <label>Pay with
+            <select value={pay} onChange={e => setPay(e.target.value as any)}>
+              <option value="cash">Cash to driver</option><option value="transfer">Bank transfer to driver</option>
+            </select></label>
+          {!activeTrip && <button className="btn primary big" disabled={busy || pickupId === destId} onClick={requestRide}>
+            {pickupId === destId ? 'Choose a different destination' : `Request UKADA · ${naira(fareOf(vehicle))}`}</button>}
+          {onlineOf(vehicle).length === 0 && <p className="muted">No {vehicle} driver is online right now. You can still request — UKADA Control will dispatch, or try again shortly.</p>}
+        </section>
+        <section className="mapside"><Map points={points} height={420} /></section>
       </main>
 
-      <footer className="footer">
-        <strong>UKADA RIDE</strong> · Okada &amp; keke in Ukana, Essien Udim and Ikot Ekpene, Akwa Ibom.
-        <span> Fares from ₦250. Pay cash or transfer. In an emergency call 112.</span>
-        <nav>
-          <button type="button" className="link-btn" onClick={() => go('ride')}>Book</button>
-          <button type="button" className="link-btn" onClick={() => go('drive')}>Drive</button>
-          <button type="button" className="link-btn" onClick={() => go('account')}>Account</button>
-          <a className="link-btn" href="https://fidetv.online/apps">Our Apps</a>
-        </nav>
-        <nav className="our-apps" aria-label="Our Apps">
-          <span className="our-apps-label">More from FideTV:</span>
-          {OUR_APPS.map((a) => (
-            <a key={a.href} href={a.href} aria-current={a.current ? 'page' : undefined} className={a.current ? 'on' : undefined}>{a.name}</a>
-          ))}
-        </nav>
-      </footer>
-
-      <nav className="bottomnav" aria-label="Mobile">
-        {nav.filter((n) => n.show).map((n) => (
-          <button key={n.id} type="button" aria-current={view === n.id} className={view === n.id ? 'on' : ''} onClick={() => go(n.id)}>
-            <n.icon size={22} /><span>{n.label}</span>
-          </button>
-        ))}
-      </nav>
-      {toastMsg && <div className="toast" role="status">{toastMsg}</div>}
-    </div>
-  );
-}
-
-function Gate({ ctx, title, body, setBoot }: { ctx: Ctx; title: string; body: string; setBoot: (b: Bootstrap) => void }) {
-  return (
-    <div className="narrow stack">
-      <Section title={title}><p>{body}</p></Section>
-      <Auth ctx={ctx} setBoot={setBoot} />
-    </div>
-  );
-}
-
-function SharePage({ token }: { token: string }) {
-  const [data, setData] = useState<any>(null);
-  const [error, setError] = useState('');
-  useEffect(() => {
-    const load = () => api(`/share/${encodeURIComponent(token)}`).then(setData).catch((e) => setError(e.message));
-    load(); const t = setInterval(load, 7000); return () => clearInterval(t);
-  }, [token]);
-  const t = data?.trip;
-  return (
-    <div className="app"><main className="main narrow">
-      <h1>UKADA live trip</h1>
-      {error && <p className="error" role="alert">{error}</p>}
-      {!t && !error && <p>Loading trip…</p>}
-      {t && (
-        <Section title={`${t.pickupName} → ${t.destinationName}`}>
-          <p><Badge status={t.status} /> {statusLabel(t.status)}{t.etaMins ? ` · driver about ${t.etaMins} mins from pickup` : ''}</p>
-          {t.driver ? <p>Driver: <strong>{t.driver.fullName}</strong> {t.driver.driverCode} · Plate <strong>{t.driver.vehicleReg}</strong> · {t.driver.vehicleModel} {t.driver.vehicleColor}</p>
-            : <p>No driver assigned yet.</p>}
-          <Map height={340} points={[
-            ...(t.driver?.currentLat != null ? [{ name: t.driver.fullName, lat: t.driver.currentLat, lng: t.driver.currentLng, kind: 'driver' as const }] : []),
-          ]} />
-          <p className="muted">This page updates itself. In an emergency call 112.</p>
-          <a className="btn btn-primary" href="/">Book your own UKADA ride</a>
-        </Section>
+      {shownTrip && (
+        <section className="panel trip">
+          <h2>{statusLabel(shownTrip.status)}</h2>
+          <p>{shownTrip.pickupName} → {shownTrip.destinationName} · {naira(shownTrip.fare)} · pay {shownTrip.paymentMethod}</p>
+          {shownTrip.status === 'searching' && <p>Finding your driver… If no driver accepts in 90 seconds the request expires and you can retry. No charge.</p>}
+          {shownTrip.driver && <p>Driver: <strong>{shownTrip.driver.fullName}</strong> · {shownTrip.driver.vehicleColor} {shownTrip.driver.vehicleModel} · Plate <strong>{shownTrip.driver.vehicleReg}</strong> · Rating {shownTrip.driver.rating || 'new'} · {shownTrip.driver.driverCode}</p>}
+          {user?.role === 'passenger' && shownTrip.ridePin && ['accepted', 'arrived'].includes(shownTrip.status) &&
+            <p className="pin">Your ride PIN: <strong>{shownTrip.ridePin}</strong><span>Give it to the driver only when you are at the pickup point.</span></p>}
+          {user?.role === 'passenger' && (
+            <div className="row">
+              {shownTrip.driver?.phone && <a className="btn" href={`tel:${shownTrip.driver.phone}`}>Call driver</a>}
+              {shownTrip.shareToken && <button className="btn" onClick={() => { navigator.clipboard?.writeText(`${location.origin}/?share=${shownTrip.shareToken}`); setMsg('Trip link copied. Send it to family.'); }}>Share trip</button>}
+              <button className="btn danger" disabled={busy} onClick={() => act(() => api(`/trips/${shownTrip.id}/action`, { action: 'sos' }))}>SOS</button>
+              <button className="btn" disabled={busy} onClick={() => act(() => api(`/trips/${shownTrip.id}/action`, { action: 'cancel' }))}>Cancel trip</button>
+            </div>
+          )}
+          {user?.role === 'driver' && myActive && (
+            <div className="row">
+              <a className="btn" target="_blank" rel="noreferrer" href={`https://www.google.com/maps/dir/?api=1&destination=${myActive.status === 'in_progress' ? `${myActive.destinationLat},${myActive.destinationLng}` : `${myActive.pickupLat},${myActive.pickupLng}`}`}>Navigate</a>
+              {myActive.passengerPhone && <a className="btn" href={`tel:${myActive.passengerPhone}`}>Call passenger</a>}
+              {myActive.status === 'accepted' && <button className="btn primary big" disabled={busy} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'arrived' }))}>I have arrived</button>}
+              {myActive.status === 'arrived' && <>
+                <input aria-label="Passenger ride PIN" inputMode="numeric" maxLength={4} placeholder="Passenger PIN" value={pinInput} onChange={e => setPinInput(e.target.value)} />
+                <button className="btn primary big" disabled={busy || pinInput.length !== 4} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'start', pin: pinInput }))}>Start trip</button></>}
+              {myActive.status === 'in_progress' && <button className="btn primary big" disabled={busy} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'complete' }))}>Complete trip · collect {naira(myActive.fare)}</button>}
+            </div>
+          )}
+          {['accepted', 'arrived', 'in_progress'].includes(shownTrip.status) && (
+            <div className="chat">
+              {chat.map(m => <p key={m.id} className={m.senderRole === user?.role ? 'mine' : ''}><strong>{m.senderRole}:</strong> {m.body}</p>)}
+              <div className="row">
+                {['I am at the gate', 'Please wait', 'I am coming'].map(q =>
+                  <button key={q} className="btn small" onClick={() => act(() => api(`/trips/${shownTrip.id}/messages`, { body: q }))}>{q}</button>)}
+              </div>
+              <form className="row" onSubmit={e => { e.preventDefault(); act(() => api(`/trips/${shownTrip.id}/messages`, { body: chatText })); setChatText(''); }}>
+                <input value={chatText} onChange={e => setChatText(e.target.value)} placeholder="Message…" aria-label="Message" />
+                <button className="btn" disabled={!chatText.trim()}>Send</button>
+              </form>
+            </div>
+          )}
+        </section>
       )}
-    </main></div>
+
+      {user?.role === 'passenger' && lastTrip?.status === 'no_driver_found' && !activeTrip && (
+        <section className="panel"><h2>No driver found</h2>
+          <p>No driver accepted {lastTrip.pickupName} → {lastTrip.destinationName}. Nothing was charged. Try again, switch vehicle, or call UKADA Control on <a href="tel:+2348124323608">0812 432 3608</a>.</p></section>
+      )}
+      {user?.role === 'passenger' && lastTrip?.status === 'completed' && !activeTrip && (
+        <section className="panel"><h2>Trip completed</h2>
+          <p>{lastTrip.pickupName} → {lastTrip.destinationName} · {naira(lastTrip.fare)} · {lastTrip.paymentStatus === 'paid_cash' ? 'Paid' : 'Payment not confirmed'}</p>
+          <div className="row">
+            {lastTrip.paymentStatus !== 'paid_cash' && <button className="btn primary" disabled={busy} onClick={() => act(() => api(`/trips/${lastTrip.id}/action`, { action: 'paid' }))}>I have paid</button>}
+            {!lastTrip.passengerRating && [1, 2, 3, 4, 5].map(s =>
+              <button key={s} className="btn" aria-label={`Rate ${s} stars`} disabled={busy} onClick={() => act(() => api(`/trips/${lastTrip.id}/action`, { action: 'rate', stars: s }))}>{s}★</button>)}
+            {lastTrip.passengerRating && <span>Your rating: {lastTrip.passengerRating}★</span>}
+          </div></section>
+      )}
+
+      <section id="drive" className="panel">
+        <h2>Drive with UKADA</h2>
+        {!user && <p>Okada and keke riders around Ukana, Essien Udim and Ikot Ekpene: create a driver account above. UKADA Control approves you, then you go online and receive requests here. Cash/transfer fares, no commission at launch.</p>}
+        {user?.role === 'driver' && boot.myDriver && (
+          <>
+            <p>{boot.myDriver.fullName} · {boot.myDriver.vehicleType} · {boot.myDriver.vehicleReg} · {boot.myDriver.driverCode} · Status: <strong>{boot.myDriver.status}</strong> · Earnings recorded: <strong>{naira(boot.earnings)}</strong></p>
+            {boot.myDriver.status !== 'approved'
+              ? <p>Your account is waiting for UKADA Control approval. You will be able to go online once approved.</p>
+              : <button className="btn primary big" disabled={busy} onClick={() => goOnline(boot.myDriver!.availability === 'offline')}>
+                  {boot.myDriver.availability === 'offline' ? 'Go online' : `You are ${boot.myDriver.availability} — tap to go offline`}</button>}
+            {requests.map(t => (
+              <div key={t.id} className="request">
+                <p><strong>New request:</strong> {t.pickupName} → {t.destinationName}</p>
+                <p>{t.distanceKm} km · {naira(t.fare)} · pay {t.paymentMethod} · passenger {t.passengerName}</p>
+                <div className="row">
+                  <button className="btn primary" disabled={busy} onClick={() => act(() => api(`/trips/${t.id}/action`, { action: 'accept' }))}>Accept</button>
+                  <button className="btn" disabled={busy} onClick={() => act(() => api(`/trips/${t.id}/action`, { action: 'decline' }))}>Decline</button>
+                </div>
+              </div>
+            ))}
+            {boot.myDriver.availability !== 'offline' && !requests.length && !myActive && <p className="muted">Online. New requests appear here automatically.</p>}
+          </>
+        )}
+        {user && user.role !== 'driver' && <p className="muted">You are signed in as {user.role}. Driver tools appear on a driver account.</p>}
+      </section>
+
+      {(user?.role === 'admin' || user?.role === 'super_admin') && (
+        <section className="panel">
+          <h2>UKADA Control</h2>
+          <p>{boot.onlineDrivers.length} drivers online · {boot.trips.filter(t => t.status === 'searching').length} searching · {boot.trips.filter(t => ACTIVE.includes(t.status)).length} active trips</p>
+          <h3>Drivers</h3>
+          {boot.drivers.map(d => (
+            <div key={d.id} className="request">
+              <p><strong>{d.fullName}</strong> · {d.vehicleType} {d.vehicleReg} · {d.status} · {d.availability} · {d.phone}</p>
+              <div className="row">
+                {d.status !== 'approved' && <button className="btn primary small" disabled={busy} onClick={() => act(() => api(`/admin/drivers/${d.id}/approve`, {}), 'Driver approved.')}>Approve</button>}
+                {d.status === 'pending' && <button className="btn small" disabled={busy} onClick={() => act(() => api(`/admin/drivers/${d.id}/reject`, {}), 'Driver rejected.')}>Reject</button>}
+                {d.status === 'approved' && <button className="btn small" disabled={busy} onClick={() => act(() => api(`/admin/drivers/${d.id}/suspend`, {}), 'Driver suspended.')}>Suspend</button>}
+              </div>
+            </div>
+          ))}
+          <h3>Recent trips</h3>
+          {boot.trips.slice(0, 20).map(t => (
+            <div key={t.id} className="request">
+              <p>{statusLabel(t.status)} · {t.pickupName} → {t.destinationName} · {naira(t.fare)} · {t.passengerName}{t.driver ? ` · ${t.driver.fullName}` : ''}</p>
+              {t.status === 'searching' && boot.onlineDrivers.filter(d => d.vehicleType === t.vehicleType).map(d =>
+                <button key={d.id} className="btn small" disabled={busy} onClick={() => act(() => api('/admin/assign', { tripId: t.id, driverId: d.id }), 'Driver assigned.')}>Assign {d.fullName}</button>)}
+            </div>
+          ))}
+        </section>
+      )}
+
+      {user && boot.trips.length > 0 && (
+        <section className="panel">
+          <h2>Your trips</h2>
+          {boot.trips.slice(0, 10).map(t => <p key={t.id} className="history">{statusLabel(t.status)} · {t.pickupName} → {t.destinationName} · {naira(t.fare)}</p>)}
+        </section>
+      )}
+
+      <footer>
+        <p>UKADA RIDE · Ukana, Essien Udim, Ikot Ekpene · Control: <a href="tel:+2348124323608">0812 432 3608</a></p>
+        <p><a href="https://fidetv.online/apps">Our Apps</a> · © {new Date().getFullYear()} FideTV Media Studio</p>
+      </footer>
+    </div>
   );
 }
