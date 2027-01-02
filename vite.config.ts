@@ -16,7 +16,7 @@ export default defineConfig({
         description: 'Okada and keke rides in Ukana, Essien Udim and Ikot Ekpene.',
         theme_color: '#1D4ED8', background_color: '#F3F4F6',
         display: 'standalone', start_url: '/', scope: '/',
-        icons: [{ src: '/assets/images/okada-pickup.jpg', sizes: '512x512', type: 'image/jpeg', purpose: 'any' }],
+        icons: [{ src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' }],
       },
     }),
   ],

@@ -129,7 +129,7 @@ export default function Map({ points, height = 320, onPick, pickMode }: {
     return (
       <div className="map-fallback" style={{ minHeight: height }} role="img" aria-label="Map could not load. Places listed.">
         <strong>Map could not load on this connection.</strong>
-        <p>Your places are still saved below — booking works with landmarks.</p>
+        <p>Your places are still saved below. Booking works with landmarks.</p>
         <ul>{points.map((p, i) => <li key={i}><span className="dot" style={{ background: COLORS[p.kind] }} />{p.kind}: {p.name} ({p.lat.toFixed(4)}, {p.lng.toFixed(4)})</li>)}</ul>
         <button type="button" className="btn" onClick={() => setAttempt((a) => a + 1)}>Retry map</button>
       </div>

@@ -1,4 +1,4 @@
-// UKADA Phase 1 API — Cloudflare Pages Functions + D1 (free tier).
+// UKADA Phase 1 API, Cloudflare Pages Functions + D1 (free tier).
 // Core loop only: book -> match -> arrived -> PIN -> trip -> pay -> rate.
 const enc = new TextEncoder();
 const uid = () => crypto.randomUUID();
@@ -51,7 +51,7 @@ async function ensure(db) {
     for (const sql of [
       "ALTER TABLE trips ADD COLUMN ride_pin TEXT", "ALTER TABLE trips ADD COLUMN share_token TEXT",
       "ALTER TABLE trips ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'",
-      "ALTER TABLE trips ADD COLUMN sos_at TEXT",
+      "ALTER TABLE trips ADD COLUMN sos_at TEXT", "ALTER TABLE trips ADD COLUMN passenger_note TEXT",
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_share_token ON trips(share_token)",
     ]) { try { await run(db, sql); } catch {} }
     if (!(await one(db, "SELECT id FROM users WHERE email='test.driver@ukada.fidetv.online'"))) {
@@ -67,17 +67,17 @@ async function ensure(db) {
   try { await ready; } catch { ready = null; }
 }
 
-const mapDriver = d => d && ({ id: d.id, userId: d.user_id, fullName: d.full_name, phone: d.phone, photoUrl: d.photo_url || '', driverCode: d.driver_code, vehicleType: d.vehicle_type, vehicleReg: d.vehicle_reg, vehicleColor: d.vehicle_color || '', vehicleModel: d.vehicle_model || '', status: d.status, availability: d.availability, rating: d.rating || 0, totalTrips: d.total_trips || 0, currentLat: d.current_lat ?? 5.2891, currentLng: d.current_lng ?? 7.6834 });
+const mapDriver = (d, showPhone = false) => d && ({ id: d.id, userId: showPhone ? d.user_id : '', fullName: d.full_name, phone: showPhone ? d.phone : '', photoUrl: d.photo_url || '', driverCode: d.driver_code, vehicleType: d.vehicle_type, vehicleReg: d.vehicle_reg, vehicleColor: d.vehicle_color || '', vehicleModel: d.vehicle_model || '', status: d.status, availability: d.availability, rating: d.rating || 0, totalTrips: d.total_trips || 0, currentLat: d.current_lat ?? 5.2891, currentLng: d.current_lng ?? 7.6834 });
 const mapTrip = (t, driver, viewer) => {
   if (!t) return t;
   const own = viewer && (isAdmin(viewer) || t.passenger_id === viewer.id);
   const drv = driver && viewer && driver.user_id === viewer.id;
-  return { id: t.id, passengerId: t.passenger_id, passengerName: t.passenger_name, passengerPhone: own || drv ? t.passenger_phone : '', vehicleType: t.vehicle_type,
+  return { id: t.id, passengerId: t.passenger_id, passengerName: own || drv || (viewer?.role === 'driver' && t.status === 'searching') ? t.passenger_name : 'UKADA passenger', passengerPhone: own || drv ? t.passenger_phone : '', vehicleType: t.vehicle_type,
     pickupName: t.pickup_name, pickupLat: t.pickup_lat, pickupLng: t.pickup_lng, destinationName: t.destination_name, destinationLat: t.destination_lat, destinationLng: t.destination_lng,
     distanceKm: t.distance_km, durationMins: t.duration_mins, fare: t.final_fare || t.estimated_fare, status: t.status, driverId: t.driver_id || null,
-    driver: driver ? mapDriver(driver) : null, ridePin: own ? (t.ride_pin || '') : '', shareToken: own ? (t.share_token || '') : '',
+    driver: driver ? mapDriver(driver, own || drv) : null, ridePin: own ? (t.ride_pin || '') : '', shareToken: own ? (t.share_token || '') : '',
     paymentMethod: t.payment_method || 'cash', paymentStatus: t.payment_status, passengerRating: t.passenger_rating || null,
-    cancelReason: t.cancel_reason || '', sosAt: t.sos_at || null, createdAt: t.created_at, completedAt: t.completed_at || null,
+    cancelReason: t.cancel_reason || '', note: own || drv ? (t.passenger_note || '') : '', sosAt: t.sos_at || null, createdAt: t.created_at, completedAt: t.completed_at || null,
     declinedDriverIds: (() => { try { return JSON.parse(t.declined_driver_ids || '[]'); } catch { return []; } })() };
 };
 async function withDrivers(db, rows, viewer) {
@@ -99,11 +99,12 @@ async function bootstrap(db, user) {
   const [landmarks, fares, zones, online] = await Promise.all([
     all(db, 'SELECT * FROM landmarks ORDER BY name'), all(db, 'SELECT * FROM fare_rules'),
     all(db, 'SELECT * FROM service_zones WHERE active=1 ORDER BY name'),
-    all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online'")]);
-  let trips = [], drivers = online, myDriver = null, earnings = 0;
+    all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online' AND last_location_update > datetime('now','-15 minutes')")]);
+  let trips = [], drivers = online, myDriver = null, earnings = 0, alerts = [];
   if (user && isAdmin(user)) {
     trips = await all(db, 'SELECT * FROM trips ORDER BY created_at DESC LIMIT 100');
     drivers = await all(db, 'SELECT * FROM drivers ORDER BY created_at DESC LIMIT 100');
+    alerts = (await all(db, "SELECT * FROM complaints WHERE status='open' ORDER BY created_at DESC LIMIT 20")).map(a => ({ id: a.id, tripId: a.trip_id, category: a.category, message: a.message, reporterName: a.reporter_name, reporterPhone: a.reporter_phone, createdAt: a.created_at }));
   } else if (user?.role === 'passenger') {
     trips = await all(db, 'SELECT * FROM trips WHERE passenger_id=? ORDER BY created_at DESC LIMIT 30', user.id);
   } else if (user?.role === 'driver') {
@@ -118,7 +119,7 @@ async function bootstrap(db, user) {
   return { user, landmarks: landmarks.map(l => ({ id: l.id, name: l.name, area: l.area, lat: l.lat, lng: l.lng, type: l.type })),
     fareRules: fares.map(f => ({ vehicleType: f.vehicle_type, baseFare: f.base_fare, perKmRate: f.per_km_rate, minFare: f.min_fare, cancelFee: f.cancel_fee })),
     zones: zones.map(z => ({ id: z.id, name: z.name, centerLat: z.center_lat, centerLng: z.center_lng, radiusKm: z.radius_km })),
-    onlineDrivers: online.map(mapDriver), drivers: drivers.map(mapDriver), myDriver: mapDriver(myDriver),
+    onlineDrivers: online.map(d => mapDriver(d, isAdmin(user))), drivers: drivers.map(d => mapDriver(d, isAdmin(user))), myDriver: mapDriver(myDriver, true), alerts,
     trips: await withDrivers(db, trips, user), earnings };
 }
 
@@ -132,7 +133,7 @@ export async function handleApi(req, env) {
     : (roles && !roles.includes(user.role) && !(isAdmin(user) && roles.includes('admin')) ? err('You do not have access to this.', 403) : null);
 
   if (path === '/health') {
-    const online = await one(db, "SELECT COUNT(*) n FROM drivers WHERE status='approved' AND availability='online'");
+    const online = await one(db, "SELECT COUNT(*) n FROM drivers WHERE status='approved' AND availability='online' AND last_location_update > datetime('now','-15 minutes')");
     return json({ ok: true, service: 'ukada-api', phase: 1, onlineDrivers: online?.n || 0 });
   }
   if (path === '/bootstrap') return json(await bootstrap(db, user));
@@ -148,7 +149,9 @@ export async function handleApi(req, env) {
     const email = body.email?.trim().toLowerCase() || null, phone = body.phone?.trim() || null;
     if (!body.name?.trim() || (!email && !phone) || !body.password || body.password.length < 8)
       return err('Name, email or phone, and a password of 8+ characters are required.');
-    if (role === 'driver' && !body.vehicleReg?.trim()) return err('Driver plate number is required.');
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return err('Enter a correct email address.');
+    if (phone && !/^(\+?234|0)[789][01]\d{8}$/.test(phone.replace(/[\s-]/g, ''))) return err('Enter a correct Nigerian phone number.');
+    if (role === 'driver' && (!phone || !body.vehicleReg?.trim())) return err('Driver phone and plate number are required.');
     if (email && await one(db, 'SELECT id FROM users WHERE email=?', email)) return err('An account with this email already exists. Sign in instead.', 409);
     if (phone && await one(db, 'SELECT id FROM users WHERE phone=?', phone)) return err('An account with this phone already exists. Sign in instead.', 409);
     const id = uid();
@@ -184,17 +187,22 @@ export async function handleApi(req, env) {
     const vehicleType = body.vehicleType === 'keke' ? 'keke' : 'okada';
     if (!pickup?.name || !destination?.name || ![pickup.lat, pickup.lng, destination.lat, destination.lng].every(Number.isFinite))
       return err('Choose a pickup and destination.');
-    if (pickup.name === destination.name) return err('Pickup and destination cannot be the same place.');
+    if (pickup.name === destination.name && pickup.lat === destination.lat && pickup.lng === destination.lng) return err('Pickup and destination cannot be the same place.');
+    const inArea = x => x.lat >= 4.9 && x.lat <= 5.6 && x.lng >= 7.3 && x.lng <= 8.1;
+    if (!inArea(pickup) || !inArea(destination)) return err('UKADA currently covers Ukana, Essien Udim and Ikot Ekpene only.');
+    const active = await one(db, "SELECT id FROM trips WHERE passenger_id=? AND status IN('searching','accepted','arrived','in_progress')", user.id);
+    if (active) return err('You already have an active trip. Finish or cancel it first.', 409);
     const rule = await one(db, 'SELECT * FROM fare_rules WHERE vehicle_type=?', vehicleType);
+    if (!rule) return err('Fare is not available right now. Please try again shortly.', 503);
     const km = Math.max(0.3, haversineKm(pickup.lat, pickup.lng, destination.lat, destination.lng) * 1.25);
     const fare = fareFor(rule, km);
     const id = uid(), share = b64u(crypto.getRandomValues(new Uint8Array(18)));
     await run(db, `INSERT INTO trips(id,passenger_id,passenger_name,passenger_phone,vehicle_type,pickup_name,pickup_lat,pickup_lng,
-      destination_name,destination_lat,destination_lng,distance_km,duration_mins,estimated_fare,final_fare,status,ride_pin,share_token,payment_method)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'searching',?,?,?)`,
+      destination_name,destination_lat,destination_lng,distance_km,duration_mins,estimated_fare,final_fare,status,ride_pin,share_token,payment_method,passenger_note)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'searching',?,?,?,?)`,
       id, user.id, user.name, user.phone || '', vehicleType, pickup.name, pickup.lat, pickup.lng,
       destination.name, destination.lat, destination.lng, +km.toFixed(2), Math.max(3, Math.round(km / 22 * 60)), fare, fare,
-      pin4(), share, body.paymentMethod === 'transfer' ? 'transfer' : 'cash');
+      pin4(), share, body.paymentMethod === 'transfer' ? 'transfer' : 'cash', (body.note || '').trim().slice(0, 160));
     await audit(db, user, 'trip.created', `${pickup.name} -> ${destination.name} NGN${fare}`);
     return json({ ok: true, tripId: id, bootstrap: await bootstrap(db, user) });
   }
@@ -209,6 +217,7 @@ export async function handleApi(req, env) {
     const isTripDriver = myDriver && t.driver_id === myDriver.id;
     if (tripMatch[2] === 'messages') {
       if (!isPassenger && !isTripDriver && !isAdmin(user)) return err('You do not have access to this trip.', 403);
+      if (req.method === 'POST' && !['accepted','arrived','in_progress'].includes(t.status)) return err('Chat opens after a driver accepts and closes when the trip ends.', 409);
       if (req.method === 'POST') {
         const text = (body.body || '').trim().slice(0, 500);
         if (!text) return err('Write a message first.');
@@ -221,13 +230,16 @@ export async function handleApi(req, env) {
     const done = async (msg) => json({ ok: true, message: msg, bootstrap: await bootstrap(db, user) });
     if (action === 'cancel') {
       if (!isPassenger && !isAdmin(user)) return err('Only the passenger can cancel this trip.', 403);
-      if (['completed', 'cancelled'].includes(t.status)) return err('This trip is already finished.', 409);
+      if (['completed', 'cancelled', 'no_driver_found'].includes(t.status)) return err('This trip is already finished.', 409);
+      if (t.status === 'in_progress' && !isAdmin(user)) return err('A trip already moving cannot be cancelled here. Use SOS or call UKADA Control.', 409);
       await run(db, "UPDATE trips SET status='cancelled',cancelled_at=?,cancel_reason=?,updated_at=? WHERE id=?", now(), (body.reason || '').slice(0, 200), now(), t.id);
       if (t.driver_id) await run(db, "UPDATE drivers SET availability='online' WHERE id=? AND status='approved'", t.driver_id);
       return done('Trip cancelled.');
     }
     if (action === 'accept' || action === 'decline') {
       if (!myDriver || myDriver.status !== 'approved') return err('Only an approved driver can take trips.', 403);
+      if (myDriver.vehicle_type !== t.vehicle_type) return err('This request is for a different vehicle type.', 403);
+      if (action === 'accept' && myDriver.availability !== 'online') return err('Go online before accepting a trip.', 409);
       if (t.status !== 'searching') return err('This request is no longer available.', 409);
       if (action === 'decline') {
         const declined = (() => { try { return JSON.parse(t.declined_driver_ids || '[]'); } catch { return []; } })();
@@ -245,28 +257,31 @@ export async function handleApi(req, env) {
       if (!isTripDriver) return err('Only the assigned driver can do this.', 403);
       if (action === 'arrived') {
         if (t.status !== 'accepted') return err('Trip is not on the way to pickup.', 409);
-        await run(db, "UPDATE trips SET status='arrived',arrived_at=?,updated_at=? WHERE id=?", now(), now(), t.id);
+        const r = await run(db, "UPDATE trips SET status='arrived',arrived_at=?,updated_at=? WHERE id=? AND status='accepted'", now(), now(), t.id); if (!r.meta?.changes) return err('Trip state changed. Refresh and try again.', 409);
         return done('Passenger notified: you have arrived.');
       }
       if (action === 'start') {
         if (t.status !== 'arrived') return err('Tap Arrived before starting.', 409);
         if (String(body.pin || '') !== String(t.ride_pin || '')) return err('Wrong ride PIN. Ask the passenger for the 4-digit PIN on their screen.', 403);
-        await run(db, "UPDATE trips SET status='in_progress',started_at=?,updated_at=? WHERE id=?", now(), now(), t.id);
+        const r = await run(db, "UPDATE trips SET status='in_progress',started_at=?,pin_verified_at=?,updated_at=? WHERE id=? AND status='arrived'", now(), now(), now(), t.id); if (!r.meta?.changes) return err('Trip state changed. Refresh and try again.', 409);
         return done('PIN correct. Trip started.');
       }
       if (t.status !== 'in_progress') return err('Trip has not started yet.', 409);
-      await run(db, "UPDATE trips SET status='completed',completed_at=?,updated_at=? WHERE id=?", now(), now(), t.id);
+      const r = await run(db, "UPDATE trips SET status='completed',completed_at=?,updated_at=? WHERE id=? AND status='in_progress'", now(), now(), t.id); if (!r.meta?.changes) return err('Trip is already completed.', 409);
       await run(db, "UPDATE drivers SET availability='online',total_trips=total_trips+1 WHERE id=?", myDriver.id);
       await run(db, "INSERT INTO wallet_ledger(id,driver_id,trip_id,kind,amount,note) VALUES(?,?,?,'fare',?,?)", uid(), myDriver.id, t.id, t.final_fare, `${t.pickup_name} -> ${t.destination_name}`);
       return done(`Trip completed. Collect NGN${t.final_fare.toLocaleString()} ${t.payment_method === 'transfer' ? 'by transfer' : 'cash'}.`);
     }
     if (action === 'paid') {
       if (!isPassenger) return err('Only the passenger can confirm payment.', 403);
+      if (t.status !== 'completed') return err('Payment can be confirmed after the trip.', 409);
       await run(db, "UPDATE trips SET payment_status='paid_cash',updated_at=? WHERE id=?", now(), t.id);
       return done('Payment confirmed. Thank you.');
     }
     if (action === 'rate') {
       if (!isPassenger) return err('Only the passenger can rate this trip.', 403);
+      if (t.status !== 'completed') return err('Rate the trip after it is completed.', 409);
+      if (t.passenger_rating) return err('You already rated this trip.', 409);
       const stars = Math.min(5, Math.max(1, parseInt(body.stars, 10) || 0));
       if (!stars) return err('Choose 1 to 5 stars.');
       await run(db, 'UPDATE trips SET passenger_rating=?,passenger_feedback=?,updated_at=? WHERE id=?', stars, (body.feedback || '').slice(0, 300), now(), t.id);
@@ -302,7 +317,7 @@ export async function handleApi(req, env) {
   }
   if (path === '/driver/location' && req.method === 'POST') {
     const blocked = need(['driver']); if (blocked) return blocked;
-    if (!Number.isFinite(body.lat) || !Number.isFinite(body.lng)) return err('Location missing.');
+    if (!Number.isFinite(body.lat) || !Number.isFinite(body.lng) || body.lat < 4.9 || body.lat > 5.6 || body.lng < 7.3 || body.lng > 8.1) return err('Location is outside the UKADA service area.');
     await run(db, 'UPDATE drivers SET current_lat=?,current_lng=?,last_location_update=? WHERE user_id=?', body.lat, body.lng, now(), user.id);
     return json({ ok: true });
   }
@@ -317,6 +332,11 @@ export async function handleApi(req, env) {
   }
   if (path === '/admin/assign' && req.method === 'POST') {
     const blocked = need(['admin']); if (blocked) return blocked;
+    const trip = await one(db, 'SELECT * FROM trips WHERE id=?', body.tripId);
+    const driver = await one(db, 'SELECT * FROM drivers WHERE id=?', body.driverId);
+    if (!trip || !driver) return err('Trip or driver not found.', 404);
+    if (driver.status !== 'approved' || driver.availability !== 'online' || driver.vehicle_type !== trip.vehicle_type)
+      return err('Choose an approved online driver with the right vehicle.', 409);
     const res = await run(db, "UPDATE trips SET status='accepted',driver_id=?,accepted_at=?,dispatch_method='manual',manual_assigned_by=?,updated_at=? WHERE id=? AND status IN('searching','no_driver_found')",
       body.driverId, now(), user.id, now(), body.tripId);
     if (!res.meta?.changes) return err('Trip could not be assigned. It may already have a driver.', 409);

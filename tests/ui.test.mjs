@@ -19,3 +19,14 @@ test('core loop screens present, phase 2 clutter gone', () => {
 test('old cluttered views scrapped', () => {
   assert.ok(!existsSync(new URL('../src/views', import.meta.url)));
 });
+
+test('launch hardening: GPS, safety, no em dash in visible source', () => {
+  const worker = readFileSync(new URL('../worker/api.js', import.meta.url), 'utf8');
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(app.includes('watchPosition'));
+  assert.ok(app.includes('Use my current location'));
+  assert.ok(app.includes('Safety first'));
+  assert.ok(worker.includes('You already have an active trip'));
+  assert.ok(worker.includes('Choose an approved online driver'));
+  assert.ok(!app.includes('—') && !worker.includes('—') && !index.includes('—'));
+});

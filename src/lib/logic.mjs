@@ -1,4 +1,4 @@
-// Pure UKADA client logic — shared by UI and tests. Mirrors worker fare rules.
+// Pure UKADA client logic, shared by UI and tests. Mirrors worker fare rules.
 export const FALLBACK_LANDMARKS = [
   { id: 'poly-gate', name: 'Federal Polytechnic Ukana (Main Gate)', area: 'Ukana Central', lat: 5.2891, lng: 7.6834, type: 'campus' },
   { id: 'ukana-market', name: 'Ukana Ikot Ideh Market & Junction', area: 'Ukana Central', lat: 5.2815, lng: 7.675, type: 'market' },

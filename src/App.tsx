@@ -5,8 +5,8 @@ import { FALLBACK_FARES, FALLBACK_LANDMARKS, estimateFare, haversineKm, naira, s
 type Vehicle = 'okada' | 'keke';
 interface User { id: string; name: string; email: string; phone: string; role: string }
 interface Driver { id: string; userId?: string; fullName: string; phone: string; driverCode: string; vehicleType: Vehicle; vehicleReg: string; vehicleColor: string; vehicleModel: string; status: string; availability: string; rating: number; totalTrips: number; currentLat: number; currentLng: number }
-interface Trip { id: string; passengerName: string; passengerPhone: string; vehicleType: Vehicle; pickupName: string; pickupLat: number; pickupLng: number; destinationName: string; destinationLat: number; destinationLng: number; distanceKm: number; durationMins: number; fare: number; status: string; driver: Driver | null; ridePin: string; shareToken: string; paymentMethod: string; paymentStatus: string; passengerRating: number | null; declinedDriverIds: string[]; createdAt: string }
-interface Boot { user: User | null; landmarks: Place[]; fareRules: any[]; onlineDrivers: Driver[]; drivers: Driver[]; myDriver: Driver | null; trips: Trip[]; earnings: number }
+interface Trip { id: string; passengerName: string; passengerPhone: string; vehicleType: Vehicle; pickupName: string; pickupLat: number; pickupLng: number; destinationName: string; destinationLat: number; destinationLng: number; distanceKm: number; durationMins: number; fare: number; status: string; driver: Driver | null; ridePin: string; shareToken: string; paymentMethod: string; paymentStatus: string; note?: string; sosAt?: string | null; passengerRating: number | null; declinedDriverIds: string[]; createdAt: string }
+interface Boot { user: User | null; landmarks: Place[]; fareRules: any[]; onlineDrivers: Driver[]; drivers: Driver[]; myDriver: Driver | null; trips: Trip[]; earnings: number; alerts?: any[] }
 
 const EMPTY: Boot = { user: null, landmarks: FALLBACK_LANDMARKS, fareRules: FALLBACK_FARES, onlineDrivers: [], drivers: [], myDriver: null, trips: [], earnings: 0 };
 const ACTIVE = ['searching', 'accepted', 'arrived', 'in_progress'];
@@ -35,6 +35,8 @@ export default function App() {
   const shareTrip = new URLSearchParams(location.search).get('share');
   const [shared, setShared] = useState<Trip | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
+  const [customPickup, setCustomPickup] = useState<Place | null>(null);
+  const [note, setNote] = useState('');
 
   const refresh = useCallback(async () => {
     try { const b = await api('/bootstrap'); setBoot({ ...EMPTY, ...b, landmarks: b.landmarks?.length ? b.landmarks : FALLBACK_LANDMARKS, fareRules: b.fareRules?.length ? b.fareRules : FALLBACK_FARES }); }
@@ -50,7 +52,7 @@ export default function App() {
   useEffect(() => { if (shareTrip) api(`/share/${shareTrip}`).then(d => setShared(d.trip)).catch(e => setError(e.message)); }, [shareTrip]);
 
   const landmarks = boot.landmarks;
-  const pickup = landmarks.find(l => l.id === pickupId) || landmarks[0];
+  const pickup = pickupId === 'my-location' && customPickup ? customPickup : landmarks.find(l => l.id === pickupId) || landmarks[0];
   const destination = landmarks.find(l => l.id === destId) || landmarks[1] || landmarks[0];
   const km = pickup && destination ? Math.max(0.3, haversineKm(pickup.lat, pickup.lng, destination.lat, destination.lng) * 1.25) : 0;
   const fareOf = (v: Vehicle) => estimateFare(boot.fareRules.find((f: any) => f.vehicleType === v), km);
@@ -68,6 +70,16 @@ export default function App() {
     api(`/trips/${shownTrip.id}/messages`).then(d => setChat(d.messages)).catch(() => {});
   }, [shownTrip?.id, shownTrip?.status, boot.trips]);
 
+  useEffect(() => {
+    if (user?.role !== 'driver' || !boot.myDriver || boot.myDriver.availability === 'offline' || !navigator.geolocation) return;
+    let last = 0;
+    const id = navigator.geolocation.watchPosition(pos => {
+      if (Date.now() - last < 10000) return; last = Date.now();
+      api('/driver/location', { lat: pos.coords.latitude, lng: pos.coords.longitude }).catch(() => {});
+    }, () => {}, { enableHighAccuracy: true, maximumAge: 10000, timeout: 15000 });
+    return () => navigator.geolocation.clearWatch(id);
+  }, [user?.role, boot.myDriver?.id, boot.myDriver?.availability]);
+
   const act = async (fn: () => Promise<any>, okMsg?: string) => {
     setBusy(true); setError('');
     try { const d = await fn(); if (d?.bootstrap) setBoot({ ...EMPTY, ...d.bootstrap }); else await refresh(); setMsg(okMsg || d?.message || ''); }
@@ -78,7 +90,7 @@ export default function App() {
   const requestRide = () => {
     if (!user) { setShowAuth(true); setMsg('Sign in or create a free account to confirm your ride.'); return; }
     if (user.role !== 'passenger') { setError('Driver accounts cannot book rides. Sign in with a passenger account.'); return; }
-    act(() => api('/trips', { pickup, destination, vehicleType: vehicle, paymentMethod: pay }), 'Finding your driver…');
+    act(() => api('/trips', { pickup, destination, vehicleType: vehicle, paymentMethod: pay, note }), 'Finding your driver.');
   };
 
   const submitAuth = (e: React.FormEvent<HTMLFormElement>) => {
@@ -140,7 +152,8 @@ export default function App() {
               <label>Vehicle (drivers)
                 <select name="vehicleType" defaultValue="okada"><option value="okada">Okada</option><option value="keke">Keke</option></select></label>
               <label>Plate number (drivers)<input name="vehicleReg" placeholder="AKW-123-XY" /></label>
-              <label>Vehicle colour / model (drivers)<input name="vehicleColor" placeholder="Blue" /></label>
+              <label>Vehicle colour (drivers)<input name="vehicleColor" placeholder="Blue" /></label>
+              <label>Vehicle model (drivers)<input name="vehicleModel" placeholder="Bajaj Boxer" /></label>
             </>}
             {authMode === 'login' && <label>Email or phone<input name="identifier" required autoComplete="username" /></label>}
             <label>Password<input name="password" type="password" required minLength={8} autoComplete={authMode === 'login' ? 'current-password' : 'new-password'} /></label>
@@ -159,8 +172,16 @@ export default function App() {
           <p className="muted">Upfront fare. Verified local driver. Ride PIN before you move. Pay cash or transfer.</p>
           <label>Pickup
             <select value={pickupId} onChange={e => setPickupId(e.target.value)}>
+              {customPickup && <option value="my-location">My current location</option>}
               {landmarks.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select></label>
+          <button type="button" className="link" onClick={() => {
+            if (!navigator.geolocation) { setError('Location is not available on this phone. Choose a landmark.'); return; }
+            navigator.geolocation.getCurrentPosition(pos => {
+              setCustomPickup({ id: 'my-location', name: 'My current location', area: 'GPS', lat: pos.coords.latitude, lng: pos.coords.longitude, type: 'gps' } as Place);
+              setPickupId('my-location'); setMsg('Pickup set to your current location.');
+            }, () => setError('Location permission was not given. Choose a landmark instead.'), { enableHighAccuracy: true, timeout: 10000 });
+          }}>Use my current location</button>
           <label>Where to?
             <select value={destId} onChange={e => setDestId(e.target.value)}>
               {landmarks.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
@@ -177,13 +198,14 @@ export default function App() {
             ))}
           </div>
           <p className="muted">{km.toFixed(1)} km · about {Math.max(3, Math.round(km / 22 * 60))} min · fare confirmed before you book</p>
+          <label>Note for driver (optional)<input value={note} onChange={e => setNote(e.target.value)} maxLength={160} placeholder="Example: I am wearing a red cap" /></label>
           <label>Pay with
             <select value={pay} onChange={e => setPay(e.target.value as any)}>
               <option value="cash">Cash to driver</option><option value="transfer">Bank transfer to driver</option>
             </select></label>
           {!activeTrip && <button className="btn primary big" disabled={busy || pickupId === destId} onClick={requestRide}>
             {pickupId === destId ? 'Choose a different destination' : `Request UKADA · ${naira(fareOf(vehicle))}`}</button>}
-          {onlineOf(vehicle).length === 0 && <p className="muted">No {vehicle} driver is online right now. You can still request — UKADA Control will dispatch, or try again shortly.</p>}
+          {onlineOf(vehicle).length === 0 && <p className="muted">No {vehicle} driver is online right now. You can still request. UKADA Control will dispatch, or try again shortly.</p>}
         </section>
         <section className="mapside"><Map points={points} height={420} /></section>
       </main>
@@ -192,7 +214,7 @@ export default function App() {
         <section className="panel trip">
           <h2>{statusLabel(shownTrip.status)}</h2>
           <p>{shownTrip.pickupName} → {shownTrip.destinationName} · {naira(shownTrip.fare)} · pay {shownTrip.paymentMethod}</p>
-          {shownTrip.status === 'searching' && <p>Finding your driver… If no driver accepts in 90 seconds the request expires and you can retry. No charge.</p>}
+          {shownTrip.status === 'searching' && <p>Finding your driver. If no driver accepts in 90 seconds the request expires and you can retry. No charge.</p>}
           {shownTrip.driver && <p>Driver: <strong>{shownTrip.driver.fullName}</strong> · {shownTrip.driver.vehicleColor} {shownTrip.driver.vehicleModel} · Plate <strong>{shownTrip.driver.vehicleReg}</strong> · Rating {shownTrip.driver.rating || 'new'} · {shownTrip.driver.driverCode}</p>}
           {user?.role === 'passenger' && shownTrip.ridePin && ['accepted', 'arrived'].includes(shownTrip.status) &&
             <p className="pin">Your ride PIN: <strong>{shownTrip.ridePin}</strong><span>Give it to the driver only when you are at the pickup point.</span></p>}
@@ -201,7 +223,7 @@ export default function App() {
               {shownTrip.driver?.phone && <a className="btn" href={`tel:${shownTrip.driver.phone}`}>Call driver</a>}
               {shownTrip.shareToken && <button className="btn" onClick={() => { navigator.clipboard?.writeText(`${location.origin}/?share=${shownTrip.shareToken}`); setMsg('Trip link copied. Send it to family.'); }}>Share trip</button>}
               <button className="btn danger" disabled={busy} onClick={() => act(() => api(`/trips/${shownTrip.id}/action`, { action: 'sos' }))}>SOS</button>
-              <button className="btn" disabled={busy} onClick={() => act(() => api(`/trips/${shownTrip.id}/action`, { action: 'cancel' }))}>Cancel trip</button>
+              {shownTrip.status !== 'in_progress' && <button className="btn" disabled={busy} onClick={() => act(() => api(`/trips/${shownTrip.id}/action`, { action: 'cancel' }))}>Cancel trip</button>}
             </div>
           )}
           {user?.role === 'driver' && myActive && (
@@ -246,6 +268,10 @@ export default function App() {
           </div></section>
       )}
 
+      <section className="panel">
+        <h2>Safety first</h2>
+        <p>Check the plate and driver code before you enter. Share your trip link with family. Give the ride PIN only at pickup. In danger, press SOS, call UKADA Control on <a href="tel:+2348124323608">0812 432 3608</a>, or call 112.</p>
+      </section>
       <section id="drive" className="panel">
         <h2>Drive with UKADA</h2>
         {!user && <p>Okada and keke riders around Ukana, Essien Udim and Ikot Ekpene: create a driver account above. UKADA Control approves you, then you go online and receive requests here. Cash/transfer fares, no commission at launch.</p>}
@@ -255,11 +281,11 @@ export default function App() {
             {boot.myDriver.status !== 'approved'
               ? <p>Your account is waiting for UKADA Control approval. You will be able to go online once approved.</p>
               : <button className="btn primary big" disabled={busy} onClick={() => goOnline(boot.myDriver!.availability === 'offline')}>
-                  {boot.myDriver.availability === 'offline' ? 'Go online' : `You are ${boot.myDriver.availability} — tap to go offline`}</button>}
+                  {boot.myDriver.availability === 'offline' ? 'Go online' : `You are ${boot.myDriver.availability}. Tap to go offline`}</button>}
             {requests.map(t => (
               <div key={t.id} className="request">
                 <p><strong>New request:</strong> {t.pickupName} → {t.destinationName}</p>
-                <p>{t.distanceKm} km · {naira(t.fare)} · pay {t.paymentMethod} · passenger {t.passengerName}</p>
+                <p>{t.distanceKm} km · {naira(t.fare)} · pay {t.paymentMethod} · passenger {t.passengerName}</p>{t.note && <p>Note: {t.note}</p>}
                 <div className="row">
                   <button className="btn primary" disabled={busy} onClick={() => act(() => api(`/trips/${t.id}/action`, { action: 'accept' }))}>Accept</button>
                   <button className="btn" disabled={busy} onClick={() => act(() => api(`/trips/${t.id}/action`, { action: 'decline' }))}>Decline</button>
@@ -276,6 +302,7 @@ export default function App() {
         <section className="panel">
           <h2>UKADA Control</h2>
           <p>{boot.onlineDrivers.length} drivers online · {boot.trips.filter(t => t.status === 'searching').length} searching · {boot.trips.filter(t => ACTIVE.includes(t.status)).length} active trips</p>
+          {!!boot.alerts?.length && <><h3>Safety alerts</h3>{boot.alerts.map((a: any) => <p key={a.id} className="notice bad"><strong>{a.category}</strong> · {a.reporterName} · {a.reporterPhone} · {new Date(a.createdAt).toLocaleString()}<br />{a.message}</p>)}</>}
           <h3>Drivers</h3>
           {boot.drivers.map(d => (
             <div key={d.id} className="request">
@@ -290,7 +317,7 @@ export default function App() {
           <h3>Recent trips</h3>
           {boot.trips.slice(0, 20).map(t => (
             <div key={t.id} className="request">
-              <p>{statusLabel(t.status)} · {t.pickupName} → {t.destinationName} · {naira(t.fare)} · {t.passengerName}{t.driver ? ` · ${t.driver.fullName}` : ''}</p>
+              <p>{statusLabel(t.status)} · {t.pickupName} → {t.destinationName} · {naira(t.fare)} · {t.passengerName}{t.driver ? ` · ${t.driver.fullName}` : ''}{(t as any).sosAt ? ' · SOS SENT' : ''}</p>
               {t.status === 'searching' && boot.onlineDrivers.filter(d => d.vehicleType === t.vehicleType).map(d =>
                 <button key={d.id} className="btn small" disabled={busy} onClick={() => act(() => api('/admin/assign', { tripId: t.id, driverId: d.id }), 'Driver assigned.')}>Assign {d.fullName}</button>)}
             </div>
