@@ -87,15 +87,10 @@ async function ensure(db) {
       "CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)",
       "INSERT OR IGNORE INTO settings(key,value) VALUES('announcement',''),('commission_rate','0')",
     ]) { try { await run(db, sql); } catch {} }
-    if (!(await one(db, "SELECT id FROM users WHERE email='test.driver@ukada.fidetv.online'"))) {
-      const did = uid();
-      await run(db, 'INSERT INTO users(id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)', did, 'UKADA Test Driver', 'test.driver@ukada.fidetv.online', '08030000001', await hashPassword('UkadaTest2027!'), 'driver');
-      await run(db, `INSERT INTO drivers(id,user_id,full_name,phone,driver_code,vehicle_type,vehicle_reg,vehicle_color,vehicle_model,status,availability,rating,current_lat,current_lng,last_location_update,approval_date,approved_by)
-        VALUES(?,?,?,?,?,?,?,?,?,'approved','online',5,5.2891,7.6834,?,?,'UKADA Control')`,
-        uid(), did, 'UKADA Test Driver', '08030000001', 'UKADA-TEST-01', 'okada', 'TEST-001', 'Blue', 'Test Okada', now(), now());
-    }
-    if (!(await one(db, "SELECT id FROM users WHERE email='test.passenger@ukada.fidetv.online'")))
-      await run(db, 'INSERT INTO users(id,name,email,phone,password_hash,role) VALUES(?,?,?,?,?,?)', uid(), 'UKADA Test Passenger', 'test.passenger@ukada.fidetv.online', '08030000002', await hashPassword('UkadaTest2027!'), 'passenger');
+    // Launch safety: public seeded test accounts are disabled. Real drivers
+    // register and Control approves them, so online counts are never fake.
+    await run(db, "UPDATE users SET suspended=1 WHERE email IN('test.driver@ukada.fidetv.online','test.passenger@ukada.fidetv.online')").catch(() => {});
+    await run(db, "UPDATE drivers SET status='suspended',availability='offline' WHERE driver_code='UKADA-TEST-01'").catch(() => {});
   })();
   try { await ready; } catch { ready = null; }
 }
