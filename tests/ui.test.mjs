@@ -10,11 +10,11 @@ test('anti-AI UI: no glass, gradients or heavy shadows', () => {
   assert.ok(!/gradient/.test(css));
   assert.ok(!/box-shadow/.test(css));
 });
-test('core loop screens present, phase 2 clutter gone', () => {
+test('core loop and full feature screens present', () => {
   for (const s of ['Request UKADA', 'Go online', 'I have arrived', 'Start trip', 'Complete trip', 'UKADA Control', 'SOS'])
     assert.ok(app.includes(s), s);
-  for (const gone of ['parcel', 'bargain', 'scheduled ride', 'wallet'])
-    assert.ok(!app.toLowerCase().includes(gone), gone);
+  for (const feature of ['Parcel delivery', 'Schedule for later', 'Propose my fare', 'Trusted contacts', 'Support'])
+    assert.ok(app.includes(feature), feature);
 });
 test('old cluttered views scrapped', () => {
   assert.ok(!existsSync(new URL('../src/views', import.meta.url)));

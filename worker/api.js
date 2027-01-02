@@ -1,5 +1,5 @@
 // UKADA Phase 1 API, Cloudflare Pages Functions + D1 (free tier).
-// Core loop only: book -> match -> arrived -> PIN -> trip -> pay -> rate.
+// Full free stack: dispatch, scheduled, stops, parcel, negotiation, support, ledger.
 const enc = new TextEncoder();
 const uid = () => crypto.randomUUID();
 const now = () => new Date().toISOString();
@@ -53,6 +53,39 @@ async function ensure(db) {
       "ALTER TABLE trips ADD COLUMN payment_method TEXT NOT NULL DEFAULT 'cash'",
       "ALTER TABLE trips ADD COLUMN sos_at TEXT", "ALTER TABLE trips ADD COLUMN passenger_note TEXT",
       "CREATE UNIQUE INDEX IF NOT EXISTS idx_trips_share_token ON trips(share_token)",
+      "ALTER TABLE trips ADD COLUMN trip_type TEXT NOT NULL DEFAULT 'ride'",
+      "ALTER TABLE trips ADD COLUMN fare_mode TEXT NOT NULL DEFAULT 'fixed'",
+      "ALTER TABLE trips ADD COLUMN proposed_fare INTEGER",
+      "ALTER TABLE trips ADD COLUMN scheduled_at TEXT",
+      "ALTER TABLE trips ADD COLUMN stops_json TEXT NOT NULL DEFAULT '[]'",
+      "ALTER TABLE trips ADD COLUMN luggage INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE trips ADD COLUMN extra_passengers INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE trips ADD COLUMN surcharge INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE trips ADD COLUMN discount INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE trips ADD COLUMN promo_code TEXT",
+      "ALTER TABLE trips ADD COLUMN recipient_name TEXT",
+      "ALTER TABLE trips ADD COLUMN recipient_phone TEXT",
+      "ALTER TABLE trips ADD COLUMN parcel_description TEXT",
+      "ALTER TABLE trips ADD COLUMN recipient_pin TEXT",
+      "ALTER TABLE trips ADD COLUMN rider_name TEXT",
+      "ALTER TABLE trips ADD COLUMN rider_phone TEXT",
+      "ALTER TABLE trips ADD COLUMN offered_driver_id TEXT",
+      "ALTER TABLE trips ADD COLUMN offer_expires_at TEXT",
+      "ALTER TABLE trips ADD COLUMN driver_rating INTEGER",
+      "ALTER TABLE drivers ADD COLUMN destination_lat REAL",
+      "ALTER TABLE drivers ADD COLUMN destination_lng REAL",
+      "ALTER TABLE drivers ADD COLUMN max_radius_km REAL NOT NULL DEFAULT 8",
+      "ALTER TABLE drivers ADD COLUMN min_fare INTEGER NOT NULL DEFAULT 0",
+      "ALTER TABLE drivers ADD COLUMN licence_expiry TEXT",
+      "ALTER TABLE drivers ADD COLUMN vehicle_papers_expiry TEXT",
+      "CREATE TABLE IF NOT EXISTS saved_places(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,label TEXT NOT NULL,name TEXT NOT NULL,lat REAL NOT NULL,lng REAL NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')))",
+      "CREATE TABLE IF NOT EXISTS trusted_contacts(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,name TEXT NOT NULL,phone TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')))",
+      "CREATE TABLE IF NOT EXISTS fare_offers(id TEXT PRIMARY KEY,trip_id TEXT NOT NULL,driver_id TEXT NOT NULL,amount INTEGER NOT NULL,eta_mins INTEGER,status TEXT NOT NULL DEFAULT 'pending',created_at TEXT NOT NULL DEFAULT (datetime('now')),updated_at TEXT NOT NULL DEFAULT (datetime('now')),UNIQUE(trip_id,driver_id))",
+      "CREATE TABLE IF NOT EXISTS promo_codes(code TEXT PRIMARY KEY,amount INTEGER NOT NULL,max_uses INTEGER NOT NULL DEFAULT 100,used INTEGER NOT NULL DEFAULT 0,expires_at TEXT,active INTEGER NOT NULL DEFAULT 1)",
+      "CREATE TABLE IF NOT EXISTS notifications(id TEXT PRIMARY KEY,user_id TEXT NOT NULL,title TEXT NOT NULL,body TEXT NOT NULL,read_at TEXT,created_at TEXT NOT NULL DEFAULT (datetime('now')))",
+      "CREATE TABLE IF NOT EXISTS blocked_drivers(passenger_id TEXT NOT NULL,driver_id TEXT NOT NULL,created_at TEXT NOT NULL DEFAULT (datetime('now')),PRIMARY KEY(passenger_id,driver_id))",
+      "CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL)",
+      "INSERT OR IGNORE INTO settings(key,value) VALUES('announcement',''),('commission_rate','0')",
     ]) { try { await run(db, sql); } catch {} }
     if (!(await one(db, "SELECT id FROM users WHERE email='test.driver@ukada.fidetv.online'"))) {
       const did = uid();
@@ -67,7 +100,8 @@ async function ensure(db) {
   try { await ready; } catch { ready = null; }
 }
 
-const mapDriver = (d, showPhone = false) => d && ({ id: d.id, userId: showPhone ? d.user_id : '', fullName: d.full_name, phone: showPhone ? d.phone : '', photoUrl: d.photo_url || '', driverCode: d.driver_code, vehicleType: d.vehicle_type, vehicleReg: d.vehicle_reg, vehicleColor: d.vehicle_color || '', vehicleModel: d.vehicle_model || '', status: d.status, availability: d.availability, rating: d.rating || 0, totalTrips: d.total_trips || 0, currentLat: d.current_lat ?? 5.2891, currentLng: d.current_lng ?? 7.6834 });
+const notify = async (db, userId, title, body) => { if (userId) try { await run(db, 'INSERT INTO notifications(id,user_id,title,body) VALUES(?,?,?,?)', uid(), userId, title, body); } catch {} };
+const mapDriver = (d, showPhone = false) => d && ({ id: d.id, userId: showPhone ? d.user_id : '', fullName: d.full_name, phone: showPhone ? d.phone : '', photoUrl: d.photo_url || '', driverCode: d.driver_code, vehicleType: d.vehicle_type, vehicleReg: d.vehicle_reg, vehicleColor: d.vehicle_color || '', vehicleModel: d.vehicle_model || '', status: d.status, availability: d.availability, rating: d.rating || 0, totalTrips: d.total_trips || 0, currentLat: d.current_lat ?? 5.2891, currentLng: d.current_lng ?? 7.6834, destinationLat: d.destination_lat, destinationLng: d.destination_lng, maxRadiusKm: d.max_radius_km || 8, minFare: d.min_fare || 0, licenceExpiry: d.licence_expiry || '', vehiclePapersExpiry: d.vehicle_papers_expiry || '' });
 const mapTrip = (t, driver, viewer) => {
   if (!t) return t;
   const own = viewer && (isAdmin(viewer) || t.passenger_id === viewer.id);
@@ -78,7 +112,15 @@ const mapTrip = (t, driver, viewer) => {
     driver: driver ? mapDriver(driver, own || drv) : null, ridePin: own ? (t.ride_pin || '') : '', shareToken: own ? (t.share_token || '') : '',
     paymentMethod: t.payment_method || 'cash', paymentStatus: t.payment_status, passengerRating: t.passenger_rating || null,
     cancelReason: t.cancel_reason || '', note: own || drv ? (t.passenger_note || '') : '', sosAt: t.sos_at || null, createdAt: t.created_at, completedAt: t.completed_at || null,
-    declinedDriverIds: (() => { try { return JSON.parse(t.declined_driver_ids || '[]'); } catch { return []; } })() };
+    declinedDriverIds: (() => { try { return JSON.parse(t.declined_driver_ids || '[]'); } catch { return []; } })(),
+    tripType: t.trip_type || 'ride', fareMode: t.fare_mode || 'fixed', proposedFare: t.proposed_fare || null,
+    scheduledAt: t.scheduled_at || null, stops: (() => { try { return JSON.parse(t.stops_json || '[]'); } catch { return []; } })(),
+    luggage: !!t.luggage, extraPassengers: t.extra_passengers || 0, surcharge: t.surcharge || 0, discount: t.discount || 0,
+    recipientName: own || drv ? (t.recipient_name || '') : '', recipientPhone: own || drv ? (t.recipient_phone || '') : '',
+    parcelDescription: own || drv ? (t.parcel_description || '') : '', recipientPin: own ? (t.recipient_pin || '') : '',
+    riderName: own || drv ? (t.rider_name || '') : '', riderPhone: own || drv ? (t.rider_phone || '') : '',
+    offeredDriverId: t.offered_driver_id || null, offerExpiresAt: t.offer_expires_at || null, driverRating: t.driver_rating || null,
+    arrivedAt: t.arrived_at || null, startedAt: t.started_at || null };
 };
 async function withDrivers(db, rows, viewer) {
   const out = [];
@@ -95,16 +137,22 @@ async function currentUser(env, req) {
 }
 
 async function bootstrap(db, user) {
+  await run(db, "UPDATE trips SET status='searching',created_at=datetime('now'),updated_at=? WHERE status='requested' AND scheduled_at <= datetime('now')", now()).catch(() => {});
   await run(db, "UPDATE trips SET status='no_driver_found',updated_at=? WHERE status='searching' AND created_at < datetime('now','-90 seconds')", now()).catch(() => {});
   const [landmarks, fares, zones, online] = await Promise.all([
     all(db, 'SELECT * FROM landmarks ORDER BY name'), all(db, 'SELECT * FROM fare_rules'),
     all(db, 'SELECT * FROM service_zones WHERE active=1 ORDER BY name'),
     all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online' AND last_location_update > datetime('now','-15 minutes')")]);
-  let trips = [], drivers = online, myDriver = null, earnings = 0, alerts = [];
+  let trips = [], drivers = online, myDriver = null, earnings = 0, alerts = [], savedPlaces = [], trustedContacts = [], notifications = [], tickets = [], offers = [], analytics = null, promos = [];
   if (user && isAdmin(user)) {
     trips = await all(db, 'SELECT * FROM trips ORDER BY created_at DESC LIMIT 100');
     drivers = await all(db, 'SELECT * FROM drivers ORDER BY created_at DESC LIMIT 100');
     alerts = (await all(db, "SELECT * FROM complaints WHERE status='open' ORDER BY created_at DESC LIMIT 20")).map(a => ({ id: a.id, tripId: a.trip_id, category: a.category, message: a.message, reporterName: a.reporter_name, reporterPhone: a.reporter_phone, createdAt: a.created_at }));
+    promos = await all(db, 'SELECT * FROM promo_codes ORDER BY code');
+    const a = await one(db, `SELECT COUNT(*) total, SUM(status='completed') completed, SUM(status='cancelled') cancelled,
+      SUM(status='no_driver_found') noDriver, COALESCE(SUM(CASE WHEN status='completed' THEN final_fare ELSE 0 END),0) revenue
+      FROM trips WHERE created_at > datetime('now','-7 days')`);
+    analytics = { last7Days: a };
   } else if (user?.role === 'passenger') {
     trips = await all(db, 'SELECT * FROM trips WHERE passenger_id=? ORDER BY created_at DESC LIMIT 30', user.id);
   } else if (user?.role === 'driver') {
@@ -112,11 +160,29 @@ async function bootstrap(db, user) {
     if (myDriver) {
       trips = await all(db, `SELECT * FROM trips WHERE driver_id=? OR (status='searching' AND vehicle_type=?)
         ORDER BY created_at DESC LIMIT 30`, myDriver.id, myDriver.vehicle_type);
+      const blocked = new Set((await all(db, 'SELECT passenger_id FROM blocked_drivers WHERE driver_id=?', myDriver.id).catch(() => [])).map(r => r.passenger_id));
+      trips = trips.filter(t => t.driver_id === myDriver.id || (
+        t.status === 'searching' && !blocked.has(t.passenger_id) &&
+        (!t.offered_driver_id || t.offered_driver_id === myDriver.id || (t.offer_expires_at && new Date(t.offer_expires_at) < new Date())) &&
+        haversineKm(myDriver.current_lat || 5.2891, myDriver.current_lng || 7.6834, t.pickup_lat, t.pickup_lng) <= (myDriver.max_radius_km || 8) &&
+        (t.final_fare || 0) >= (myDriver.min_fare || 0)));
       const e = await one(db, "SELECT COALESCE(SUM(amount),0) total FROM wallet_ledger WHERE driver_id=? AND kind='fare'", myDriver.id);
       earnings = e?.total || 0;
     }
   }
-  return { user, landmarks: landmarks.map(l => ({ id: l.id, name: l.name, area: l.area, lat: l.lat, lng: l.lng, type: l.type })),
+  if (user && !isAdmin(user)) {
+    savedPlaces = await all(db, 'SELECT * FROM saved_places WHERE user_id=? ORDER BY created_at DESC', user.id).catch(() => []);
+    trustedContacts = await all(db, 'SELECT * FROM trusted_contacts WHERE user_id=? ORDER BY created_at DESC', user.id).catch(() => []);
+    notifications = await all(db, 'SELECT * FROM notifications WHERE user_id=? ORDER BY created_at DESC LIMIT 20', user.id).catch(() => []);
+    tickets = await all(db, 'SELECT * FROM complaints WHERE reporter_id=? ORDER BY created_at DESC LIMIT 20', user.id).catch(() => []);
+  }
+  if (trips.length) {
+    const ids = trips.map(t => t.id);
+    offers = await all(db, `SELECT o.*,d.full_name,d.vehicle_reg,d.rating FROM fare_offers o JOIN drivers d ON d.id=o.driver_id WHERE o.trip_id IN (${ids.map(() => '?').join(',')}) ORDER BY o.amount`, ...ids).catch(() => []);
+  }
+  const settingsRows = await all(db, 'SELECT * FROM settings').catch(() => []);
+  const settings = Object.fromEntries(settingsRows.map(r => [r.key, r.value]));
+  return { user, settings, savedPlaces, trustedContacts, notifications, tickets, offers, analytics, promos, landmarks: landmarks.map(l => ({ id: l.id, name: l.name, area: l.area, lat: l.lat, lng: l.lng, type: l.type })),
     fareRules: fares.map(f => ({ vehicleType: f.vehicle_type, baseFare: f.base_fare, perKmRate: f.per_km_rate, minFare: f.min_fare, cancelFee: f.cancel_fee })),
     zones: zones.map(z => ({ id: z.id, name: z.name, centerLat: z.center_lat, centerLng: z.center_lng, radiusKm: z.radius_km })),
     onlineDrivers: online.map(d => mapDriver(d, isAdmin(user))), drivers: drivers.map(d => mapDriver(d, isAdmin(user))), myDriver: mapDriver(myDriver, true), alerts,
@@ -185,24 +251,65 @@ export async function handleApi(req, env) {
     const blocked = need(['passenger']); if (blocked) return blocked;
     const { pickup, destination } = body;
     const vehicleType = body.vehicleType === 'keke' ? 'keke' : 'okada';
-    if (!pickup?.name || !destination?.name || ![pickup.lat, pickup.lng, destination.lat, destination.lng].every(Number.isFinite))
+    const stops = Array.isArray(body.stops) ? body.stops.slice(0, 2) : [];
+    const points = [pickup, ...stops, destination];
+    if (!pickup?.name || !destination?.name || !points.every(x => x?.name && Number.isFinite(x.lat) && Number.isFinite(x.lng)))
       return err('Choose a pickup and destination.');
     if (pickup.name === destination.name && pickup.lat === destination.lat && pickup.lng === destination.lng) return err('Pickup and destination cannot be the same place.');
     const inArea = x => x.lat >= 4.9 && x.lat <= 5.6 && x.lng >= 7.3 && x.lng <= 8.1;
-    if (!inArea(pickup) || !inArea(destination)) return err('UKADA currently covers Ukana, Essien Udim and Ikot Ekpene only.');
+    if (!points.every(inArea)) return err('UKADA currently covers Ukana, Essien Udim and Ikot Ekpene only.');
+    const scheduledAt = body.scheduledAt ? new Date(body.scheduledAt) : null;
+    if (scheduledAt && (isNaN(scheduledAt) || scheduledAt < new Date(Date.now() + 10 * 60000) || scheduledAt > new Date(Date.now() + 30 * 86400000)))
+      return err('Schedule between 10 minutes and 30 days ahead.');
     const active = await one(db, "SELECT id FROM trips WHERE passenger_id=? AND status IN('searching','accepted','arrived','in_progress')", user.id);
-    if (active) return err('You already have an active trip. Finish or cancel it first.', 409);
+    if (active && !scheduledAt) return err('You already have an active trip. Finish or cancel it first.', 409);
+    const tripType = body.tripType === 'parcel' ? 'parcel' : 'ride';
+    if (tripType === 'parcel' && (!body.recipientName?.trim() || !body.recipientPhone?.trim()))
+      return err('Recipient name and phone are required for parcel delivery.');
     const rule = await one(db, 'SELECT * FROM fare_rules WHERE vehicle_type=?', vehicleType);
     if (!rule) return err('Fare is not available right now. Please try again shortly.', 503);
-    const km = Math.max(0.3, haversineKm(pickup.lat, pickup.lng, destination.lat, destination.lng) * 1.25);
-    const fare = fareFor(rule, km);
+    let km = 0; for (let i = 1; i < points.length; i++) km += haversineKm(points[i-1].lat, points[i-1].lng, points[i].lat, points[i].lng);
+    km = Math.max(0.3, km * 1.25);
+    const extraPassengers = vehicleType === 'keke' ? Math.min(2, Math.max(0, parseInt(body.extraPassengers) || 0)) : 0;
+    const surcharge = (body.luggage ? 100 : 0) + extraPassengers * 100 + stops.length * 50 + (tripType === 'parcel' ? 100 : 0);
+    let discount = 0, promoCode = null;
+    if (body.promoCode?.trim()) {
+      promoCode = body.promoCode.trim().toUpperCase();
+      const promo = await one(db, "SELECT * FROM promo_codes WHERE code=? AND active=1 AND used<max_uses AND (expires_at IS NULL OR expires_at>datetime('now'))", promoCode);
+      if (!promo) return err('Promo code is not valid or has finished.');
+      discount = Math.min(promo.amount, fareFor(rule, km) + surcharge - rule.min_fare);
+      if (discount < 0) discount = 0;
+      await run(db, 'UPDATE promo_codes SET used=used+1 WHERE code=?', promoCode);
+    }
+    const fareMode = body.fareMode === 'negotiate' ? 'negotiate' : 'fixed';
+    const baseFare = Math.max(rule.min_fare, fareFor(rule, km) + surcharge - discount);
+    const proposedFare = fareMode === 'negotiate' ? Math.round((parseInt(body.proposedFare) || baseFare) / 50) * 50 : null;
+    if (proposedFare && (proposedFare < rule.min_fare || proposedFare > baseFare * 2)) return err('Proposed fare is outside the allowed range.');
+    const fare = proposedFare || baseFare;
+    const status = scheduledAt ? 'requested' : 'searching';
+    // Sequential dispatch: nearest eligible online driver gets first 30 seconds.
+    let offered = null;
+    if (!scheduledAt) {
+      const candidates = await all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online' AND vehicle_type=? AND last_location_update>datetime('now','-15 minutes')", vehicleType);
+      candidates.sort((a,b) => haversineKm(a.current_lat||5.2891,a.current_lng||7.6834,pickup.lat,pickup.lng) - haversineKm(b.current_lat||5.2891,b.current_lng||7.6834,pickup.lat,pickup.lng));
+      offered = candidates.find(d => haversineKm(d.current_lat||5.2891,d.current_lng||7.6834,pickup.lat,pickup.lng) <= (d.max_radius_km || 8) && fare >= (d.min_fare || 0)) || null;
+    }
     const id = uid(), share = b64u(crypto.getRandomValues(new Uint8Array(18)));
     await run(db, `INSERT INTO trips(id,passenger_id,passenger_name,passenger_phone,vehicle_type,pickup_name,pickup_lat,pickup_lng,
-      destination_name,destination_lat,destination_lng,distance_km,duration_mins,estimated_fare,final_fare,status,ride_pin,share_token,payment_method,passenger_note)
-      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'searching',?,?,?,?)`,
+      destination_name,destination_lat,destination_lng,distance_km,duration_mins,estimated_fare,final_fare,status,ride_pin,share_token,payment_method,passenger_note,
+      trip_type,fare_mode,proposed_fare,scheduled_at,stops_json,luggage,extra_passengers,surcharge,discount,promo_code,
+      recipient_name,recipient_phone,parcel_description,recipient_pin,rider_name,rider_phone,offered_driver_id,offer_expires_at)
+      VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,'searching',?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`.replace("'searching'", '?'),
       id, user.id, user.name, user.phone || '', vehicleType, pickup.name, pickup.lat, pickup.lng,
-      destination.name, destination.lat, destination.lng, +km.toFixed(2), Math.max(3, Math.round(km / 22 * 60)), fare, fare,
-      pin4(), share, body.paymentMethod === 'transfer' ? 'transfer' : 'cash', (body.note || '').trim().slice(0, 160));
+      destination.name, destination.lat, destination.lng, +km.toFixed(2), Math.max(3, Math.round(km / 22 * 60)), baseFare, fare, status,
+      pin4(), share, body.paymentMethod === 'transfer' ? 'transfer' : 'cash', (body.note || '').trim().slice(0, 160),
+      tripType, fareMode, proposedFare, scheduledAt ? scheduledAt.toISOString() : null, JSON.stringify(stops),
+      body.luggage ? 1 : 0, extraPassengers, surcharge, discount, promoCode,
+      body.recipientName?.trim().slice(0,80) || null, body.recipientPhone?.trim().slice(0,20) || null,
+      body.parcelDescription?.trim().slice(0,200) || null, tripType === 'parcel' ? pin4() : null,
+      body.riderName?.trim().slice(0,80) || null, body.riderPhone?.trim().slice(0,20) || null,
+      offered?.id || null, offered ? new Date(Date.now() + 30000).toISOString() : null);
+    if (offered) await notify(db, offered.user_id, 'New UKADA request', `${pickup.name} to ${destination.name}, NGN${fare}`);
     await audit(db, user, 'trip.created', `${pickup.name} -> ${destination.name} NGN${fare}`);
     return json({ ok: true, tripId: id, bootstrap: await bootstrap(db, user) });
   }
@@ -247,10 +354,11 @@ export async function handleApi(req, env) {
         await run(db, 'UPDATE trips SET declined_driver_ids=?,updated_at=? WHERE id=?', JSON.stringify(declined), now(), t.id);
         return done('Request declined. UKADA keeps searching for the passenger.');
       }
+      if (t.fare_mode === 'negotiate') return err('Send a fare offer. The passenger chooses the driver.', 409);
       const res = await run(db, "UPDATE trips SET status='accepted',driver_id=?,accepted_at=?,updated_at=? WHERE id=? AND status='searching' AND driver_id IS NULL", myDriver.id, now(), now(), t.id);
       if (!res.meta?.changes) return err('Another driver took this trip first.', 409);
       await run(db, "UPDATE drivers SET availability='busy' WHERE id=?", myDriver.id);
-      await audit(db, user, 'trip.accepted', t.id);
+      await audit(db, user, 'trip.accepted', t.id); await notify(db, t.passenger_id, 'Driver found', `${myDriver.full_name} is coming to ${t.pickup_name}`);
       return done('Trip accepted. Go to the pickup point.');
     }
     if (action === 'arrived' || action === 'start' || action === 'complete') {
@@ -270,6 +378,10 @@ export async function handleApi(req, env) {
       const r = await run(db, "UPDATE trips SET status='completed',completed_at=?,updated_at=? WHERE id=? AND status='in_progress'", now(), now(), t.id); if (!r.meta?.changes) return err('Trip is already completed.', 409);
       await run(db, "UPDATE drivers SET availability='online',total_trips=total_trips+1 WHERE id=?", myDriver.id);
       await run(db, "INSERT INTO wallet_ledger(id,driver_id,trip_id,kind,amount,note) VALUES(?,?,?,'fare',?,?)", uid(), myDriver.id, t.id, t.final_fare, `${t.pickup_name} -> ${t.destination_name}`);
+      const rateRow = await one(db, "SELECT value FROM settings WHERE key='commission_rate'").catch(() => null);
+      const commission = Math.round(t.final_fare * Math.min(30, Math.max(0, parseFloat(rateRow?.value) || 0)) / 100);
+      if (commission) await run(db, "INSERT INTO wallet_ledger(id,driver_id,trip_id,kind,amount,note) VALUES(?,?,?,'commission',?,?)", uid(), myDriver.id, t.id, -commission, 'UKADA commission');
+      await notify(db, t.passenger_id, 'Trip completed', `Fare NGN${t.final_fare}. Please confirm payment and rate your driver.`);
       return done(`Trip completed. Collect NGN${t.final_fare.toLocaleString()} ${t.payment_method === 'transfer' ? 'by transfer' : 'cash'}.`);
     }
     if (action === 'paid') {
@@ -301,10 +413,132 @@ export async function handleApi(req, env) {
       await audit(db, user, 'trip.sos', t.id);
       return done('SOS sent to UKADA Control. For emergency call 112.');
     }
+    if (action === 'offer') {
+      if (!myDriver || myDriver.status !== 'approved' || myDriver.availability !== 'online') return err('Only an online approved driver can offer.', 403);
+      if (t.status !== 'searching' || t.fare_mode !== 'negotiate') return err('This trip is not open for fare offers.', 409);
+      const amount = Math.round((parseInt(body.amount) || 0) / 50) * 50;
+      if (amount < 250 || amount > (t.estimated_fare || 0) * 2) return err('Offer amount is outside the allowed range.');
+      await run(db, `INSERT INTO fare_offers(id,trip_id,driver_id,amount,eta_mins,status) VALUES(?,?,?,?,?,'pending')
+        ON CONFLICT(trip_id,driver_id) DO UPDATE SET amount=excluded.amount,eta_mins=excluded.eta_mins,status='pending',updated_at=datetime('now')`,
+        uid(), t.id, myDriver.id, amount, parseInt(body.etaMins) || null);
+      await notify(db, t.passenger_id, 'New fare offer', `${myDriver.full_name} offered NGN${amount}`);
+      return done('Fare offer sent.');
+    }
+    if (action === 'choose_offer') {
+      if (!isPassenger) return err('Only the passenger can choose an offer.', 403);
+      const offer = await one(db, 'SELECT * FROM fare_offers WHERE id=? AND trip_id=? AND status=?', body.offerId, t.id, 'pending');
+      if (!offer) return err('Offer not found.', 404);
+      const driver = await one(db, "SELECT * FROM drivers WHERE id=? AND status='approved' AND availability='online'", offer.driver_id);
+      if (!driver) return err('That driver is no longer online.', 409);
+      const res = await run(db, "UPDATE trips SET status='accepted',driver_id=?,final_fare=?,accepted_at=?,updated_at=? WHERE id=? AND status='searching'", driver.id, offer.amount, now(), now(), t.id);
+      if (!res.meta?.changes) return err('Trip is no longer open.', 409);
+      await run(db, "UPDATE fare_offers SET status=CASE WHEN id=? THEN 'chosen' ELSE 'rejected' END WHERE trip_id=?", offer.id, t.id);
+      await run(db, "UPDATE drivers SET availability='busy' WHERE id=?", driver.id);
+      await notify(db, driver.user_id, 'Offer accepted', `Go to ${t.pickup_name}`);
+      return done('Driver chosen. They are coming to pickup.');
+    }
+    if (action === 'driver_rate') {
+      if (!isTripDriver || t.status !== 'completed') return err('Rate the passenger after the trip.', 409);
+      const stars = Math.min(5, Math.max(1, parseInt(body.stars) || 0));
+      await run(db, 'UPDATE trips SET driver_rating=?,updated_at=? WHERE id=?', stars, now(), t.id);
+      return done('Passenger rating saved.');
+    }
+    if (action === 'block_driver') {
+      if (!isPassenger || !t.driver_id) return err('No driver to block.', 409);
+      await run(db, 'INSERT OR IGNORE INTO blocked_drivers(passenger_id,driver_id) VALUES(?,?)', user.id, t.driver_id);
+      return done('Driver blocked for future trips.');
+    }
+    if (action === 'report') {
+      if (!isPassenger && !isTripDriver) return err('You do not have access to this trip.', 403);
+      await run(db, `INSERT INTO complaints(id,trip_id,reporter_id,reporter_role,reporter_name,reporter_phone,category,message)
+        VALUES(?,?,?,?,?,?,?,?)`, uid(), t.id, user.id, user.role, user.name, user.phone || '',
+        (body.category || 'Support').slice(0, 40), (body.message || '').trim().slice(0, 1000) || 'Support requested');
+      return done('Report sent to UKADA Control.');
+    }
     return err('Unknown action.');
   }
 
-  if (path === '/driver/online' && req.method === 'POST') {
+  if (path === '/places/search') {
+    const q = (url.searchParams.get('q') || '').trim();
+    if (q.length < 3) return json({ places: [] });
+    try {
+      const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' Akwa Ibom Nigeria')}&limit=6&lat=5.27&lon=7.68`, { signal: AbortSignal.timeout(5000) });
+      const d = await r.json();
+      const places = (d.features || []).map(f => ({ id: 'photon-' + f.properties.osm_id, name: [f.properties.name, f.properties.city || f.properties.county].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], area: f.properties.state || 'Akwa Ibom', type: 'search' }))
+        .filter(x => x.name && x.lat >= 4.9 && x.lat <= 5.6 && x.lng >= 7.3 && x.lng <= 8.1);
+      return json({ places });
+    } catch { return json({ places: [], message: 'Place search is unavailable. Choose a landmark.' }); }
+  }
+  if (path === '/route') {
+    const n = k => parseFloat(url.searchParams.get(k));
+    const [a,b,c,d] = [n('fromLat'),n('fromLng'),n('toLat'),n('toLng')];
+    if (![a,b,c,d].every(Number.isFinite)) return err('Route points missing.');
+    try {
+      const r = await fetch(`https://router.project-osrm.org/route/v1/driving/${b},${a};${d},${c}?overview=false`, { signal: AbortSignal.timeout(5000) });
+      const j = await r.json(); const route = j.routes?.[0];
+      if (!route) throw new Error('no route');
+      return json({ km: +(route.distance / 1000).toFixed(2), mins: Math.max(3, Math.round(route.duration / 60)), source: 'OSRM' });
+    } catch {
+      const km = Math.max(0.3, haversineKm(a,b,c,d) * 1.25);
+      return json({ km: +km.toFixed(2), mins: Math.max(3, Math.round(km / 22 * 60)), source: 'UKADA estimate' });
+    }
+  }
+  if (path === '/saved-places' && req.method === 'POST') {
+    const blocked = need(); if (blocked) return blocked;
+    if (!body.label?.trim() || !body.name?.trim() || !Number.isFinite(body.lat) || !Number.isFinite(body.lng)) return err('Saved place is incomplete.');
+    await run(db, 'INSERT INTO saved_places(id,user_id,label,name,lat,lng) VALUES(?,?,?,?,?,?)', uid(), user.id, body.label.trim().slice(0,40), body.name.trim().slice(0,100), body.lat, body.lng);
+    return json({ ok: true, bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/trusted-contacts' && req.method === 'POST') {
+    const blocked = need(); if (blocked) return blocked;
+    if (!body.name?.trim() || !body.phone?.trim()) return err('Contact name and phone are required.');
+    await run(db, 'INSERT INTO trusted_contacts(id,user_id,name,phone) VALUES(?,?,?,?)', uid(), user.id, body.name.trim().slice(0,80), body.phone.trim().slice(0,20));
+    return json({ ok: true, bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/support' && req.method === 'POST') {
+    const blocked = need(); if (blocked) return blocked;
+    if (!body.message?.trim()) return err('Write your message first.');
+    await run(db, `INSERT INTO complaints(id,trip_id,reporter_id,reporter_role,reporter_name,reporter_phone,category,message)
+      VALUES(?,?,?,?,?,?,?,?)`, uid(), body.tripId || null, user.id, user.role, user.name, user.phone || '',
+      (body.category || 'Support').slice(0,40), body.message.trim().slice(0,1000));
+    return json({ ok: true, message: 'Support ticket sent to UKADA Control.', bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/notifications/read' && req.method === 'POST') {
+    const blocked = need(); if (blocked) return blocked;
+    await run(db, "UPDATE notifications SET read_at=datetime('now') WHERE user_id=? AND read_at IS NULL", user.id);
+    return json({ ok: true, bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/driver/preferences' && req.method === 'POST') {
+    const blocked = need(['driver']); if (blocked) return blocked;
+    await run(db, 'UPDATE drivers SET destination_lat=?,destination_lng=?,max_radius_km=?,min_fare=?,licence_expiry=?,vehicle_papers_expiry=? WHERE user_id=?',
+      Number.isFinite(body.destinationLat) ? body.destinationLat : null, Number.isFinite(body.destinationLng) ? body.destinationLng : null,
+      Math.min(20, Math.max(1, parseFloat(body.maxRadiusKm) || 8)), Math.max(0, parseInt(body.minFare) || 0),
+      body.licenceExpiry || null, body.vehiclePapersExpiry || null, user.id);
+    return json({ ok: true, message: 'Driver preferences saved.', bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/admin/settings' && req.method === 'POST') {
+    const blocked = need(['admin']); if (blocked) return blocked;
+    if (body.announcement !== undefined) await run(db, "INSERT INTO settings(key,value) VALUES('announcement',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(body.announcement).slice(0,240));
+    if (body.commissionRate !== undefined) await run(db, "INSERT INTO settings(key,value) VALUES('commission_rate',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", String(Math.min(30, Math.max(0, parseFloat(body.commissionRate) || 0))));
+    if (body.vehicleType && body.baseFare) await run(db, 'UPDATE fare_rules SET base_fare=?,per_km_rate=?,min_fare=?,updated_at=datetime(\'now\') WHERE vehicle_type=?',
+      parseInt(body.baseFare), parseInt(body.perKmRate), parseInt(body.minFare), body.vehicleType);
+    return json({ ok: true, message: 'Settings saved.', bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/admin/promos' && req.method === 'POST') {
+    const blocked = need(['admin']); if (blocked) return blocked;
+    const code = (body.code || '').trim().toUpperCase();
+    if (!code || !(parseInt(body.amount) > 0)) return err('Promo code and amount are required.');
+    await run(db, 'INSERT INTO promo_codes(code,amount,max_uses,expires_at,active) VALUES(?,?,?,?,1) ON CONFLICT(code) DO UPDATE SET amount=excluded.amount,max_uses=excluded.max_uses,expires_at=excluded.expires_at,active=1',
+      code, parseInt(body.amount), parseInt(body.maxUses) || 100, body.expiresAt || null);
+    return json({ ok: true, message: 'Promo saved.', bootstrap: await bootstrap(db, user) });
+  }
+  const resolveMatch = path.match(/^\/admin\/alerts\/([^/]+)\/resolve$/);
+  if (resolveMatch && req.method === 'POST') {
+    const blocked = need(['admin']); if (blocked) return blocked;
+    await run(db, "UPDATE complaints SET status='resolved',resolution_notes=? WHERE id=?", (body.note || 'Handled by Control').slice(0,300), resolveMatch[1]);
+    return json({ ok: true, message: 'Alert resolved.', bootstrap: await bootstrap(db, user) });
+  }
+  if (path === '/driver/online'  && req.method === 'POST') {
     const blocked = need(['driver']); if (blocked) return blocked;
     const d = await one(db, 'SELECT * FROM drivers WHERE user_id=?', user.id);
     if (!d) return err('Driver profile not found.', 404);

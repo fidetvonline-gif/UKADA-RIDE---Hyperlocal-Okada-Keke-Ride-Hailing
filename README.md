@@ -19,8 +19,14 @@ location, see the upfront fare, share the trip, use SOS, pay cash or transfer,
 confirm payment and rate the driver.
 
 Old build rollback tag: `pre-prd-rebuild-2026-12-31`.
-Phase 2 (commission, parcel, bargaining, scheduled) returns only after the core
-loop proves out with real trips. Phase 3: Paystack, WhatsApp booking, APK.
+Full free feature set: sequential nearest-driver dispatch, scheduled rides,
+one or two stops, parcel delivery, book for someone else, fixed or negotiated
+fare with driver offers, luggage and extra passengers, promo codes, saved
+places, trusted contacts, support tickets, notifications inbox, driver
+preferences and document expiry, earnings and commission ledger, Control
+analytics, announcements, fare and promo controls, SOS handling, place search
+(Photon) and route estimates (OSRM) with local fallback. Cash and transfer
+remain the payment methods until Paystack documents are complete.
 
 ## Develop
 npm install · npm run build · npm test
