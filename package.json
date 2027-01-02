@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "clean": "rm -rf dist",
     "lint": "tsc --noEmit",
-    "test": "node --test tests/api.test.mjs tests/ui.test.mjs"
+    "test": "node --test tests/api.test.mjs tests/ui.test.mjs && node tests/features.test.mjs"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^6.1.1",

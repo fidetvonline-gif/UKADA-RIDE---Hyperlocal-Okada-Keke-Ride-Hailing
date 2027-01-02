@@ -40,6 +40,7 @@ export default function App() {
   const [opts, setOpts] = useState<any>({ tripType: 'ride', fareMode: 'fixed', stopId: '', luggage: false, extraPassengers: 0, scheduledAt: '', promoCode: '', proposedFare: '', recipientName: '', recipientPhone: '', parcelDescription: '', riderName: '', riderPhone: '' });
   const [searchQ, setSearchQ] = useState(''); const [searchResults, setSearchResults] = useState<Place[]>([]);
   const [offerAmount, setOfferAmount] = useState('');
+  const [recipientPin, setRecipientPin] = useState('');
 
   const refresh = useCallback(async () => {
     try { const b = await api('/bootstrap'); setBoot({ ...EMPTY, ...b, landmarks: b.landmarks?.length ? b.landmarks : FALLBACK_LANDMARKS, fareRules: b.fareRules?.length ? b.fareRules : FALLBACK_FARES }); }
@@ -52,13 +53,18 @@ export default function App() {
     const id = setInterval(refresh, active ? 4000 : 20000);
     return () => clearInterval(id);
   }, [boot.trips, refresh]);
-  useEffect(() => { if (shareTrip) api(`/share/${shareTrip}`).then(d => setShared(d.trip)).catch(e => setError(e.message)); }, [shareTrip]);
+  useEffect(() => {
+    if (!shareTrip) return;
+    const load = () => api(`/share/${shareTrip}`).then(d => setShared(d.trip)).catch(e => setError(e.message));
+    load(); const id = setInterval(load, 5000); return () => clearInterval(id);
+  }, [shareTrip]);
 
   const landmarks = boot.landmarks;
   const pickup = pickupId === 'my-location' && customPickup ? customPickup : landmarks.find(l => l.id === pickupId) || landmarks[0];
   const destination = landmarks.find(l => l.id === destId) || landmarks[1] || landmarks[0];
   const km = pickup && destination ? Math.max(0.3, haversineKm(pickup.lat, pickup.lng, destination.lat, destination.lng) * 1.25) : 0;
-  const fareOf = (v: Vehicle) => estimateFare(boot.fareRules.find((f: any) => f.vehicleType === v), km);
+  const surcharge = (opts.luggage ? 100 : 0) + (vehicle === 'keke' ? (opts.extraPassengers || 0) * 100 : 0) + (opts.stopId ? 50 : 0) + (opts.tripType === 'parcel' ? 100 : 0);
+  const fareOf = (v: Vehicle) => estimateFare(boot.fareRules.find((f: any) => f.vehicleType === v), km, v === vehicle ? surcharge : 0);
   const onlineOf = (v: Vehicle) => boot.onlineDrivers.filter(d => d.vehicleType === v);
   const user = boot.user;
   const activeTrip = boot.trips.find(t => ACTIVE.includes(t.status));
@@ -140,6 +146,7 @@ export default function App() {
           <h2>Shared trip</h2>
           <p>{shared.pickupName} → {shared.destinationName}</p>
           <p>Status: <strong>{statusLabel(shared.status)}</strong>{shared.driver ? ` · Driver ${shared.driver.fullName}, ${shared.driver.vehicleReg}` : ''} · Fare {naira(shared.fare)}</p>
+          {shared.driver && ['accepted', 'arrived', 'in_progress'].includes(shared.status) && <p className="muted">Driver location updates live on the map below.</p>}
         </section>
       )}
 
@@ -240,7 +247,10 @@ export default function App() {
             <p key={o.id}><strong>{o.full_name}</strong> · {o.vehicle_reg} · Rating {o.rating || 'new'} · Offer {naira(o.amount)}
               <button className="btn primary small" disabled={busy} onClick={() => act(() => api(`/trips/${shownTrip.id}/action`, { action: 'choose_offer', offerId: o.id }))}>Choose driver</button></p>))}
           {shownTrip.status === 'searching' && <p>Finding your driver. If no driver accepts in 90 seconds the request expires and you can retry. No charge.</p>}
+          {shownTrip.driver && ['accepted', 'arrived', 'in_progress'].includes(shownTrip.status) && <p className="muted">Tracking: driver pin on the map updates as they move{(shownTrip.driver as any).lastLocationUpdate ? ` · last GPS update ${new Date((shownTrip.driver as any).lastLocationUpdate).toLocaleTimeString()}` : ''}.</p>}
           {shownTrip.driver && <p>Driver: <strong>{shownTrip.driver.fullName}</strong> · {shownTrip.driver.vehicleColor} {shownTrip.driver.vehicleModel} · Plate <strong>{shownTrip.driver.vehicleReg}</strong> · Rating {shownTrip.driver.rating || 'new'} · {shownTrip.driver.driverCode}</p>}
+          {user?.role === 'passenger' && shownTrip.tripType === 'parcel' && shownTrip.recipientPin &&
+            <p className="pin">Recipient PIN: <strong>{shownTrip.recipientPin}</strong><span>Send this to the recipient. The driver needs it to complete delivery.</span></p>}
           {user?.role === 'passenger' && shownTrip.ridePin && ['accepted', 'arrived'].includes(shownTrip.status) &&
             <p className="pin">Your ride PIN: <strong>{shownTrip.ridePin}</strong><span>Give it to the driver only when you are at the pickup point.</span></p>}
           {user?.role === 'passenger' && (
@@ -259,7 +269,10 @@ export default function App() {
               {myActive.status === 'arrived' && <>
                 <input aria-label="Passenger ride PIN" inputMode="numeric" maxLength={4} placeholder="Passenger PIN" value={pinInput} onChange={e => setPinInput(e.target.value)} />
                 <button className="btn primary big" disabled={busy || pinInput.length !== 4} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'start', pin: pinInput }))}>Start trip</button></>}
-              {myActive.status === 'in_progress' && <button className="btn primary big" disabled={busy} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'complete' }))}>Complete trip · collect {naira(myActive.fare)}</button>}
+              {myActive.status === 'in_progress' && myActive.tripType === 'parcel' && <>
+                <input aria-label="Recipient PIN" inputMode="numeric" maxLength={4} placeholder="Recipient PIN" value={recipientPin} onChange={e => setRecipientPin(e.target.value)} />
+                <button className="btn primary big" disabled={busy || recipientPin.length !== 4} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'complete', recipientPin }))}>Complete delivery · collect {naira(myActive.fare)}</button></>}
+              {myActive.status === 'in_progress' && myActive.tripType !== 'parcel' && <button className="btn primary big" disabled={busy} onClick={() => act(() => api(`/trips/${myActive.id}/action`, { action: 'complete' }))}>Complete trip · collect {naira(myActive.fare)}</button>}
             </div>
           )}
           {['accepted', 'arrived', 'in_progress'].includes(shownTrip.status) && (
@@ -293,13 +306,21 @@ export default function App() {
           </div></section>
       )}
 
+      {user?.role === 'passenger' && boot.trips.some(t => t.status === 'requested') && (
+        <section className="panel"><h2>Scheduled rides</h2>
+          {boot.trips.filter(t => t.status === 'requested').map(t => (
+            <p key={t.id}>{t.pickupName} → {t.destinationName} · {t.scheduledAt ? new Date(t.scheduledAt).toLocaleString() : ''} · {naira(t.fare)}
+              <button className="btn small" disabled={busy} onClick={() => act(() => api(`/trips/${t.id}/action`, { action: 'cancel' }))}>Cancel scheduled ride</button></p>))}
+        </section>
+      )}
       {user && (
         <section className="panel">
           <h2>Your UKADA</h2>
           {!!boot.notifications?.length && <><h3>Notifications</h3>{boot.notifications.slice(0,5).map((n: any) => <p key={n.id}><strong>{n.title}</strong> · {n.body}</p>)}
             <button className="btn small" onClick={() => act(() => api('/notifications/read', {}))}>Mark read</button></>}
           <h3>Saved places</h3>
-          {(boot.savedPlaces || []).map((x: any) => <p key={x.id}>{x.label}: {x.name}</p>)}
+          {(boot.savedPlaces || []).map((x: any) => <p key={x.id}>{x.label}: {x.name}
+            <button className="btn small" onClick={() => { setCustomPickup({ id: 'my-location', name: x.name, area: x.label, lat: x.lat, lng: x.lng, type: 'saved' } as Place); setPickupId('my-location'); setMsg(`Pickup set to ${x.label}.`); }}>Use as pickup</button></p>)}
           <form className="row" onSubmit={e => { e.preventDefault(); const f = new FormData(e.currentTarget); act(() => api('/saved-places', { label: f.get('label'), name: pickup.name, lat: pickup.lat, lng: pickup.lng })); }}>
             <input name="label" placeholder="Home, Hostel, Work" required /><button className="btn small">Save current pickup</button></form>
           <h3>Trusted contacts</h3>
@@ -381,7 +402,7 @@ export default function App() {
           {boot.trips.slice(0, 20).map(t => (
             <div key={t.id} className="request">
               <p>{statusLabel(t.status)} · {t.pickupName} → {t.destinationName} · {naira(t.fare)} · {t.passengerName}{t.driver ? ` · ${t.driver.fullName}` : ''}{(t as any).sosAt ? ' · SOS SENT' : ''}</p>
-              {t.status === 'searching' && boot.onlineDrivers.filter(d => d.vehicleType === t.vehicleType).map(d =>
+              {['searching', 'no_driver_found'].includes(t.status) && boot.onlineDrivers.filter(d => d.vehicleType === t.vehicleType).map(d =>
                 <button key={d.id} className="btn small" disabled={busy} onClick={() => act(() => api('/admin/assign', { tripId: t.id, driverId: d.id }), 'Driver assigned.')}>Assign {d.fullName}</button>)}
             </div>
           ))}

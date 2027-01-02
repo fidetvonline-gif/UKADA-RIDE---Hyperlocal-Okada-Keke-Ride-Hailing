@@ -96,7 +96,7 @@ async function ensure(db) {
 }
 
 const notify = async (db, userId, title, body) => { if (userId) try { await run(db, 'INSERT INTO notifications(id,user_id,title,body) VALUES(?,?,?,?)', uid(), userId, title, body); } catch {} };
-const mapDriver = (d, showPhone = false) => d && ({ id: d.id, userId: showPhone ? d.user_id : '', fullName: d.full_name, phone: showPhone ? d.phone : '', photoUrl: d.photo_url || '', driverCode: d.driver_code, vehicleType: d.vehicle_type, vehicleReg: d.vehicle_reg, vehicleColor: d.vehicle_color || '', vehicleModel: d.vehicle_model || '', status: d.status, availability: d.availability, rating: d.rating || 0, totalTrips: d.total_trips || 0, currentLat: d.current_lat ?? 5.2891, currentLng: d.current_lng ?? 7.6834, destinationLat: d.destination_lat, destinationLng: d.destination_lng, maxRadiusKm: d.max_radius_km || 8, minFare: d.min_fare || 0, licenceExpiry: d.licence_expiry || '', vehiclePapersExpiry: d.vehicle_papers_expiry || '' });
+const mapDriver = (d, showPhone = false) => d && ({ id: d.id, userId: showPhone ? d.user_id : '', fullName: d.full_name, phone: showPhone ? d.phone : '', photoUrl: d.photo_url || '', driverCode: d.driver_code, vehicleType: d.vehicle_type, vehicleReg: d.vehicle_reg, vehicleColor: d.vehicle_color || '', vehicleModel: d.vehicle_model || '', status: d.status, availability: d.availability, rating: d.rating || 0, totalTrips: d.total_trips || 0, currentLat: d.current_lat ?? 5.2891, currentLng: d.current_lng ?? 7.6834, lastLocationUpdate: d.last_location_update || null, destinationLat: d.destination_lat, destinationLng: d.destination_lng, maxRadiusKm: d.max_radius_km || 8, minFare: d.min_fare || 0, licenceExpiry: d.licence_expiry || '', vehiclePapersExpiry: d.vehicle_papers_expiry || '' });
 const mapTrip = (t, driver, viewer) => {
   if (!t) return t;
   const own = viewer && (isAdmin(viewer) || t.passenger_id === viewer.id);
@@ -158,10 +158,11 @@ async function bootstrap(db, user) {
       const blocked = new Set((await all(db, 'SELECT passenger_id FROM blocked_drivers WHERE driver_id=?', myDriver.id).catch(() => [])).map(r => r.passenger_id));
       trips = trips.filter(t => t.driver_id === myDriver.id || (
         t.status === 'searching' && !blocked.has(t.passenger_id) &&
+        !(() => { try { return JSON.parse(t.declined_driver_ids || '[]').includes(myDriver.id); } catch { return false; } })() &&
         (!t.offered_driver_id || t.offered_driver_id === myDriver.id || (t.offer_expires_at && new Date(t.offer_expires_at) < new Date())) &&
         haversineKm(myDriver.current_lat || 5.2891, myDriver.current_lng || 7.6834, t.pickup_lat, t.pickup_lng) <= (myDriver.max_radius_km || 8) &&
         (t.final_fare || 0) >= (myDriver.min_fare || 0)));
-      const e = await one(db, "SELECT COALESCE(SUM(amount),0) total FROM wallet_ledger WHERE driver_id=? AND kind='fare'", myDriver.id);
+      const e = await one(db, "SELECT COALESCE(SUM(amount),0) total FROM wallet_ledger WHERE driver_id=? AND kind IN('fare','commission')", myDriver.id);
       earnings = e?.total || 0;
     }
   }
@@ -285,7 +286,8 @@ export async function handleApi(req, env) {
     // Sequential dispatch: nearest eligible online driver gets first 30 seconds.
     let offered = null;
     if (!scheduledAt) {
-      const candidates = await all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online' AND vehicle_type=? AND last_location_update>datetime('now','-15 minutes')", vehicleType);
+      const blockedIds = new Set((await all(db, 'SELECT driver_id FROM blocked_drivers WHERE passenger_id=?', user.id).catch(() => [])).map(x => x.driver_id));
+      const candidates = (await all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online' AND vehicle_type=? AND last_location_update>datetime('now','-15 minutes')", vehicleType)).filter(d => !blockedIds.has(d.id));
       candidates.sort((a,b) => haversineKm(a.current_lat||5.2891,a.current_lng||7.6834,pickup.lat,pickup.lng) - haversineKm(b.current_lat||5.2891,b.current_lng||7.6834,pickup.lat,pickup.lng));
       offered = candidates.find(d => haversineKm(d.current_lat||5.2891,d.current_lng||7.6834,pickup.lat,pickup.lng) <= (d.max_radius_km || 8) && fare >= (d.min_fare || 0)) || null;
     }
@@ -343,12 +345,27 @@ export async function handleApi(req, env) {
       if (myDriver.vehicle_type !== t.vehicle_type) return err('This request is for a different vehicle type.', 403);
       if (action === 'accept' && myDriver.availability !== 'online') return err('Go online before accepting a trip.', 409);
       if (t.status !== 'searching') return err('This request is no longer available.', 409);
+      const declinedIds = (() => { try { return JSON.parse(t.declined_driver_ids || '[]'); } catch { return []; } })();
+      if (declinedIds.includes(myDriver.id)) return err('You declined this request.', 409);
       if (action === 'decline') {
-        const declined = (() => { try { return JSON.parse(t.declined_driver_ids || '[]'); } catch { return []; } })();
-        if (!declined.includes(myDriver.id)) declined.push(myDriver.id);
-        await run(db, 'UPDATE trips SET declined_driver_ids=?,updated_at=? WHERE id=?', JSON.stringify(declined), now(), t.id);
+        declinedIds.push(myDriver.id);
+        // Sequential dispatch: offer the next nearest eligible driver.
+        const blockedIds = new Set((await all(db, 'SELECT driver_id FROM blocked_drivers WHERE passenger_id=?', t.passenger_id).catch(() => [])).map(x => x.driver_id));
+        const next = (await all(db, "SELECT * FROM drivers WHERE status='approved' AND availability='online' AND vehicle_type=? AND last_location_update>datetime('now','-15 minutes')", t.vehicle_type))
+          .filter(d => !declinedIds.includes(d.id) && !blockedIds.has(d.id)
+            && haversineKm(d.current_lat || 5.2891, d.current_lng || 7.6834, t.pickup_lat, t.pickup_lng) <= (d.max_radius_km || 8)
+            && (t.final_fare || 0) >= (d.min_fare || 0))
+          .sort((a, b) => haversineKm(a.current_lat || 5.2891, a.current_lng || 7.6834, t.pickup_lat, t.pickup_lng) - haversineKm(b.current_lat || 5.2891, b.current_lng || 7.6834, t.pickup_lat, t.pickup_lng))[0] || null;
+        await run(db, 'UPDATE trips SET declined_driver_ids=?,offered_driver_id=?,offer_expires_at=?,updated_at=? WHERE id=?',
+          JSON.stringify(declinedIds), next?.id || null, next ? new Date(Date.now() + 30000).toISOString() : null, now(), t.id);
+        if (next) await notify(db, next.user_id, 'New UKADA request', `${t.pickup_name} to ${t.destination_name}, NGN${t.final_fare}`);
         return done('Request declined. UKADA keeps searching for the passenger.');
       }
+      if (t.offered_driver_id && t.offered_driver_id !== myDriver.id && t.offer_expires_at && new Date(t.offer_expires_at) > new Date())
+        return err('This request was offered to the nearest driver first. It opens to you shortly if they do not accept.', 409);
+      if (haversineKm(myDriver.current_lat || 5.2891, myDriver.current_lng || 7.6834, t.pickup_lat, t.pickup_lng) > (myDriver.max_radius_km || 8))
+        return err('Pickup is outside your maximum pickup distance.', 409);
+      if ((t.final_fare || 0) < (myDriver.min_fare || 0)) return err('Fare is below your minimum fare.', 409);
       if (t.fare_mode === 'negotiate') return err('Send a fare offer. The passenger chooses the driver.', 409);
       const res = await run(db, "UPDATE trips SET status='accepted',driver_id=?,accepted_at=?,updated_at=? WHERE id=? AND status='searching' AND driver_id IS NULL", myDriver.id, now(), now(), t.id);
       if (!res.meta?.changes) return err('Another driver took this trip first.', 409);
@@ -370,6 +387,8 @@ export async function handleApi(req, env) {
         return done('PIN correct. Trip started.');
       }
       if (t.status !== 'in_progress') return err('Trip has not started yet.', 409);
+      if (t.trip_type === 'parcel' && String(body.recipientPin || '') !== String(t.recipient_pin || ''))
+        return err('Wrong recipient PIN. Ask the recipient for the 4-digit PIN from the sender.', 403);
       const r = await run(db, "UPDATE trips SET status='completed',completed_at=?,updated_at=? WHERE id=? AND status='in_progress'", now(), now(), t.id); if (!r.meta?.changes) return err('Trip is already completed.', 409);
       await run(db, "UPDATE drivers SET availability='online',total_trips=total_trips+1 WHERE id=?", myDriver.id);
       await run(db, "INSERT INTO wallet_ledger(id,driver_id,trip_id,kind,amount,note) VALUES(?,?,?,'fare',?,?)", uid(), myDriver.id, t.id, t.final_fare, `${t.pickup_name} -> ${t.destination_name}`);
@@ -389,8 +408,8 @@ export async function handleApi(req, env) {
       if (!isPassenger) return err('Only the passenger can rate this trip.', 403);
       if (t.status !== 'completed') return err('Rate the trip after it is completed.', 409);
       if (t.passenger_rating) return err('You already rated this trip.', 409);
-      const stars = Math.min(5, Math.max(1, parseInt(body.stars, 10) || 0));
-      if (!stars) return err('Choose 1 to 5 stars.');
+      const stars = parseInt(body.stars, 10);
+      if (!(stars >= 1 && stars <= 5)) return err('Choose 1 to 5 stars.');
       await run(db, 'UPDATE trips SET passenger_rating=?,passenger_feedback=?,updated_at=? WHERE id=?', stars, (body.feedback || '').slice(0, 300), now(), t.id);
       if (t.driver_id) {
         const d = await one(db, 'SELECT rating,total_trips FROM drivers WHERE id=?', t.driver_id);
@@ -410,7 +429,10 @@ export async function handleApi(req, env) {
     }
     if (action === 'offer') {
       if (!myDriver || myDriver.status !== 'approved' || myDriver.availability !== 'online') return err('Only an online approved driver can offer.', 403);
+      if (myDriver.vehicle_type !== t.vehicle_type) return err('This request is for a different vehicle type.', 403);
       if (t.status !== 'searching' || t.fare_mode !== 'negotiate') return err('This trip is not open for fare offers.', 409);
+      if ((() => { try { return JSON.parse(t.declined_driver_ids || '[]').includes(myDriver.id); } catch { return false; } })())
+        return err('You declined this request.', 409);
       const amount = Math.round((parseInt(body.amount) || 0) / 50) * 50;
       if (amount < 250 || amount > (t.estimated_fare || 0) * 2) return err('Offer amount is outside the allowed range.');
       await run(db, `INSERT INTO fare_offers(id,trip_id,driver_id,amount,eta_mins,status) VALUES(?,?,?,?,?,'pending')
@@ -423,7 +445,7 @@ export async function handleApi(req, env) {
       if (!isPassenger) return err('Only the passenger can choose an offer.', 403);
       const offer = await one(db, 'SELECT * FROM fare_offers WHERE id=? AND trip_id=? AND status=?', body.offerId, t.id, 'pending');
       if (!offer) return err('Offer not found.', 404);
-      const driver = await one(db, "SELECT * FROM drivers WHERE id=? AND status='approved' AND availability='online'", offer.driver_id);
+      const driver = await one(db, "SELECT * FROM drivers WHERE id=? AND status='approved' AND availability='online' AND vehicle_type=?", offer.driver_id, t.vehicle_type);
       if (!driver) return err('That driver is no longer online.', 409);
       const res = await run(db, "UPDATE trips SET status='accepted',driver_id=?,final_fare=?,accepted_at=?,updated_at=? WHERE id=? AND status='searching'", driver.id, offer.amount, now(), now(), t.id);
       if (!res.meta?.changes) return err('Trip is no longer open.', 409);
@@ -434,7 +456,8 @@ export async function handleApi(req, env) {
     }
     if (action === 'driver_rate') {
       if (!isTripDriver || t.status !== 'completed') return err('Rate the passenger after the trip.', 409);
-      const stars = Math.min(5, Math.max(1, parseInt(body.stars) || 0));
+      const stars = parseInt(body.stars, 10);
+      if (!(stars >= 1 && stars <= 5)) return err('Choose 1 to 5 stars.');
       await run(db, 'UPDATE trips SET driver_rating=?,updated_at=? WHERE id=?', stars, now(), t.id);
       return done('Passenger rating saved.');
     }
@@ -456,13 +479,17 @@ export async function handleApi(req, env) {
   if (path === '/places/search') {
     const q = (url.searchParams.get('q') || '').trim();
     if (q.length < 3) return json({ places: [] });
+    const local = (await all(db, 'SELECT * FROM landmarks WHERE lower(name) LIKE ? OR lower(area) LIKE ? ORDER BY name LIMIT 6',
+      '%' + q.toLowerCase() + '%', '%' + q.toLowerCase() + '%').catch(() => []))
+      .map(l => ({ id: l.id, name: l.name, lat: l.lat, lng: l.lng, area: l.area, type: l.type }));
     try {
       const r = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' Akwa Ibom Nigeria')}&limit=6&lat=5.27&lon=7.68`, { signal: AbortSignal.timeout(5000) });
       const d = await r.json();
       const places = (d.features || []).map(f => ({ id: 'photon-' + f.properties.osm_id, name: [f.properties.name, f.properties.city || f.properties.county].filter(Boolean).join(', '), lat: f.geometry.coordinates[1], lng: f.geometry.coordinates[0], area: f.properties.state || 'Akwa Ibom', type: 'search' }))
         .filter(x => x.name && x.lat >= 4.9 && x.lat <= 5.6 && x.lng >= 7.3 && x.lng <= 8.1);
-      return json({ places });
-    } catch { return json({ places: [], message: 'Place search is unavailable. Choose a landmark.' }); }
+      const merged = [...local, ...places.filter(x => !local.some(l => l.name === x.name))].slice(0, 8);
+      return json({ places: merged, ...(merged.length ? {} : { message: 'No place found. Choose a landmark.' }) });
+    } catch { return json({ places: local, ...(local.length ? {} : { message: 'Place search is unavailable. Choose a landmark.' }) }); }
   }
   if (path === '/route') {
     const n = k => parseFloat(url.searchParams.get(k));
